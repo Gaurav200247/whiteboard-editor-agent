@@ -4,6 +4,7 @@
 
 import { store } from "../../../store";
 import { maybeBoardApi } from "../../whiteboard/lib/board-api";
+import { fitToElements } from "../../whiteboard/lib/fit-view";
 import { runBoardTool } from "../../whiteboard/tools/board-tools";
 import { setCurrentRunId } from "../../whiteboard/tools/board-tools/run-context";
 import { buildSceneIndex, resolveElement } from "../../whiteboard/tools/utils";
@@ -108,6 +109,7 @@ interface ToolCallPayload {
   args: Record<string, unknown>;
 }
 
+const DIAGRAM_TOOLS = new Set(["create_diagram", "create_sequence_diagram"]);
 const WRITE_TOOLS = new Set(["create_diagram", "create_sequence_diagram", "connect", "update_elements", "move_into_frame", "disconnect", "delete_elements"]);
 
 // Matches the backend's limits on the history it accepts with a question.
@@ -261,6 +263,9 @@ function onTaskCompleted(p: TaskCompletedPayload) {
     lastChangedIds = [...new Set([...lastChangedIds, ...changed])];
     dispatch(flashRequested({ ids: changed, kind: "write" }));
     dispatch(revealRequested());
+    // A new design is shown whole, so nobody has to zoom out or scroll to see it.
+    const board = maybeBoardApi();
+    if (board && task && DIAGRAM_TOOLS.has(task.tool)) fitToElements(board, changed, { animate: true });
   }
   if (p.elementsChanged) dispatch(elementsChanged({ ids: p.changedElementIds ?? [], count: p.elementsChanged }));
 }

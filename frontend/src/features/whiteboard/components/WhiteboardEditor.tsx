@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Excalidraw,
   convertToExcalidrawElements,
@@ -9,6 +9,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { loadBoard, saveBoard } from "../lib/board-store";
+import { fitToElements } from "../lib/fit-view";
 import { sceneSignature } from "../lib/scene-signature";
 import { notifyBoardChange, setBoardApi } from "../lib/board-api";
 import { DEMO_BOARD } from "../mock/demo-board";
@@ -94,11 +95,23 @@ export default function WhiteboardEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
 
+  // Stable on purpose: Excalidraw calls this again whenever the prop changes, and a repeat must not ask for another first fit.
+  const handleApi = useCallback(
+    (api: ExcalidrawImperativeAPI) => {
+      const first = apiRef.current === null;
+      apiRef.current = api;
+      setBoardApi(api);
+      dispatch(readySet(true));
+      if (first) pendingFit.current = true;
+    },
+    [dispatch],
+  );
+
   const handleChange = (elements: readonly ExcalidrawElement[]) => {
     notifyBoardChange();
     if (pendingFit.current && apiRef.current) {
       pendingFit.current = false;
-      apiRef.current.scrollToContent(elements, { fitToViewport: true, viewportZoomFactor: 0.8 });
+      fitToElements(apiRef.current, elements.map((e) => e.id));
     }
     const signature = sceneSignature(elements);
     if (lastSignature.current === null) {
@@ -129,14 +142,8 @@ export default function WhiteboardEditor() {
             currentItemFillStyle: "solid",
             currentItemRoundness: "round",
           },
-          scrollToContent: true,
         }}
-        excalidrawAPI={(api) => {
-          apiRef.current = api;
-          setBoardApi(api);
-          dispatch(readySet(true));
-          pendingFit.current = true;
-        }}
+        excalidrawAPI={handleApi}
         onChange={handleChange}
       />
     </div>

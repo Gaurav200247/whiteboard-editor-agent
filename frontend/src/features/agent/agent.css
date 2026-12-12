@@ -511,3 +511,8 @@
 .agent-shell .lg-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; background: var(--agent); opacity: .85; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6' preserveAspectRatio='none'><path d='M0 3 Q5 0 10 3 T20 3 T30 3 T40 3' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6' preserveAspectRatio='none'><path d='M0 3 Q5 0 10 3 T20 3 T30 3 T40 3' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat; }
 .agent-shell .bubble, .agent-shell .command, .agent-shell .confirm-card { border-radius: 18px; }
 .agent-shell .btn { border-radius: 10px; }
+
+/* Excalidraw's "Scroll back to content" button sits to the right of the launcher instead of underneath it. */
+.agent-shell .board-wrap .excalidraw .scroll-back-to-content { left: calc(50% + 36px); transform: none; bottom: 24px; z-index: 12; white-space: nowrap; }
+/* With the input open it sits above it, still within reach. */
+.agent-shell .board-wrap:has(.command) .excalidraw .scroll-back-to-content { left: 50%; transform: translateX(-50%); bottom: 84px; }

@@ -8,6 +8,8 @@ const listeners = new Set<() => void>();
 
 export function setBoardApi(next: ExcalidrawImperativeAPI | null): void {
   api = next;
+  // Dev builds only: a handle for driving the board from a browser console or an end-to-end script.
+  if (import.meta.env.DEV) Object.assign(window, { __board: next });
 }
 
 /** The live Excalidraw API; throws while the board is still mounting so a tool fails with a readable message. */
