@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkoutScene, el, labelled } from "./fixtures";
 import {
   buildSceneIndex,
+  resolveNear,
   resolveElement,
   toAlias,
   uniqueAlias,
@@ -12,6 +13,30 @@ describe("toAlias", () => {
     expect(toAlias("abc")).toBe(toAlias("abc"));
     expect(toAlias("abc")).toMatch(/^el_[0-9a-f]{8}$/);
     expect(toAlias("abc")).not.toBe(toAlias("abd"));
+  });
+});
+
+describe("resolveNear", () => {
+  const board = () =>
+    buildSceneIndex([
+      el({ id: "frame", type: "frame", name: "Went well" }),
+      ...labelled("note", "Went well", { frameId: "frame" }),
+      ...labelled("other", "Ideas"),
+      ...labelled("o2", "Ideas too"),
+    ]);
+
+  it("takes the frame when a frame and the note inside it share a name: a picture goes in the same column either way", () => {
+    expect(resolveNear(board(), "Went well").rawId).toBe("frame");
+  });
+
+  it("still resolves a unique name and an id like resolveElement", () => {
+    const index = board();
+    expect(resolveNear(index, "Ideas too").rawId).toBe("o2");
+    expect(resolveNear(index, toAlias("other")).rawId).toBe("other");
+  });
+
+  it("still refuses two different elements that merely look alike", () => {
+    expect(() => resolveNear(board(), "Idea")).toThrowError(/ambiguous/);
   });
 });
 

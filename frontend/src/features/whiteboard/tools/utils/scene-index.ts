@@ -239,3 +239,22 @@ export function resolveElement(index: SceneIndex, ref: string): BoardItem {
     `No element "${wanted}".${close.length ? ` Close: ${close.join(", ")}.` : ""}`,
   );
 }
+
+/**
+ * For placing something beside an element: like resolveElement, but a frame and a shape inside it
+ * that share a name resolve to the frame, since the two sit in the same place. Other clashes still fail.
+ */
+export function resolveNear(index: SceneIndex, ref: string): BoardItem {
+  try {
+    return resolveElement(index, ref);
+  } catch (err) {
+    const key = normalizeText(ref.trim());
+    const same = index.items.filter(
+      (i) => i.label && normalizeText(i.label) === key,
+    );
+    const frame =
+      same.length > 1 ? same.find((i) => i.type === "frame") : undefined;
+    if (frame) return frame;
+    throw err;
+  }
+}

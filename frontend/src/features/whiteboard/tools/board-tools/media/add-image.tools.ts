@@ -2,7 +2,7 @@ import type { BinaryFileData } from "@excalidraw/excalidraw/types";
 import { fetchPicture } from "../../../../../api/images";
 import { getBoardApi } from "../../../lib/board-api";
 import type { ToolHandler } from "../../types";
-import { buildSceneIndex, findSpotBelow, resolveElement } from "../../utils";
+import { buildSceneIndex, findSpotBelow, resolveNear } from "../../utils";
 import {
   attachExistingBindings,
   chooseOrigin,
@@ -57,7 +57,7 @@ export const addImageTool: ToolHandler = async (raw) => {
   // Under the element it belongs to when there is one, otherwise in free space.
   const origin = args.near
     ? (() => {
-        const t = resolveElement(buildSceneIndex(live), args.near).raw;
+        const t = resolveNear(buildSceneIndex(live), args.near).raw;
         return findSpotBelow(live, probe.bounds, {
           x: t.x,
           y: t.y,

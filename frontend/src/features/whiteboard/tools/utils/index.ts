@@ -10,6 +10,7 @@ export {
 export {
   buildSceneIndex,
   resolveElement,
+  resolveNear,
   toAlias,
   uniqueAlias,
   type ArrowLink,
