@@ -1,0 +1,35 @@
+# Whiteboard Editor Agent
+
+An AI agent for a whiteboard. Ask about the board ("which services talk to Payments DB?"), ask it to draw ("draw a login flowchart"), or ask it to change what is there ("rename Auth Service to Identity and make it green", "delete the cache box"). While it works you see it: outlines and a flag on the elements it is on, a live step timeline, and an answer bubble. Anything that changes or removes existing elements asks for your OK first, and the whole run can be undone.
+
+- **Frontend:** Vite, React 19, [Excalidraw](https://github.com/excalidraw/excalidraw), Redux Toolkit, HeroUI, Tailwind, [ELK](https://github.com/kieler/elkjs) for diagram layout.
+- **Backend:** NestJS + Socket.IO. A decision model (Jev) routes each question to an analyst (reads), an editor (reads and writes) or both; the agents call tools that run in your browser, against the live board.
+
+See [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md) for how it fits together, and [docs/](docs/) for the design spec and implementation plan.
+
+## Run it
+
+You need Node 20+ and an Inception API key (and optionally an OpenRouter key for the decision model).
+
+```bash
+# backend (http://localhost:4100)
+cd backend
+cp .env.example .env        # then set INCEPTION_API_KEY (and OPENROUTER_API_KEY)
+npm install
+npm run start:dev
+
+# frontend (http://localhost:5174), in a second terminal
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:5174. The board starts with a small demo (a checkout architecture and a sticky-note retro). Press Ctrl/Cmd+K to ask the agent, or use the sidebar (Ctrl/Cmd+J toggles it).
+
+## Check it
+
+```bash
+cd backend  && npx tsc --noEmit -p tsconfig.json && npm test && npm run build
+cd frontend && npx tsc -b --force && npx eslint . && npm test && npm run build
+```
