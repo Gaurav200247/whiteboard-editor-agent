@@ -36,6 +36,22 @@ const build = (
 const of = (type: string, list: unknown[]) =>
   (list as Loose[]).filter((e) => e.type === type);
 
+describe("sequence label text", () => {
+  it("uses ink on participant boxes and a smaller muted size on messages", () => {
+    const sk = build().skeleton as unknown as Array<Record<string, unknown>>;
+    const user = sk.find(
+      (e) => (e.label as { text?: string } | undefined)?.text === "User",
+    ) as Record<string, unknown>;
+    const ulabel = user.label as { strokeColor: string; fontSize: number };
+    expect(ulabel.strokeColor).not.toBe(user.strokeColor);
+    expect(ulabel.fontSize).toBe(18);
+    const msg = sk.find(
+      (e) => (e.label as { text?: string } | undefined)?.text === "login",
+    ) as Record<string, unknown>;
+    expect((msg.label as { fontSize: number }).fontSize).toBe(14);
+  });
+});
+
 describe("buildSequenceSkeleton", () => {
   it("lays participants out in a row, left to right, in the order given, with room between them", () => {
     const { skeleton } = build();

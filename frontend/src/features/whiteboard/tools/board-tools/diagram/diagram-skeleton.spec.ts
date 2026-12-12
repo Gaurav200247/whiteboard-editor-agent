@@ -1,3 +1,4 @@
+import { FONT_CLEAN } from "../../utils/diagram-style";
 import { describe, expect, it } from "vitest";
 import { checkoutBoard } from "../../utils/fixtures";
 import { buildSceneIndex, toAlias } from "../../utils";
@@ -37,6 +38,25 @@ const build = (
     newId,
     ...extra,
   });
+
+describe("label text", () => {
+  it("uses the ink of the node's colour, not its outline, and the label size", () => {
+    const { skeleton } = build([{ from: "a", to: "b", label: "go" }]);
+    const labelled = (
+      skeleton as unknown as Array<Record<string, unknown>>
+    ).filter((s) => (s.label as { text?: string } | undefined)?.text);
+    const a = labelled.find(
+      (s) => (s.label as { text: string }).text === "A",
+    ) as Record<string, unknown>;
+    const label = a.label as { strokeColor: string; fontSize: number };
+    expect(label.strokeColor).not.toBe(a.strokeColor);
+    expect(label.fontSize).toBe(18);
+    const edge = labelled.find(
+      (s) => (s.label as { text: string }).text === "go",
+    ) as Record<string, unknown>;
+    expect((edge.label as { fontSize: number }).fontSize).toBe(14);
+  });
+});
 
 describe("buildDiagramSkeleton", () => {
   it("offsets the layout by the origin and tags everything with the run id", () => {
@@ -188,7 +208,7 @@ describe("buildDiagramSkeleton styling", () => {
 
   it("sets a plain typeface on labels and left-aligns a class box", () => {
     const [start, klass] = styled;
-    expect((start.label as { fontFamily: number }).fontFamily).toBe(2);
+    expect((start.label as { fontFamily: number }).fontFamily).toBe(FONT_CLEAN);
     expect((klass.label as { textAlign: string }).textAlign).toBe("left");
   });
 

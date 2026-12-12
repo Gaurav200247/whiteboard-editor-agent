@@ -1,3 +1,4 @@
+import { FONT_CLEAN, FONT_SKETCH } from "../../utils/diagram-style";
 import { describe, expect, it } from "vitest";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { checkoutBoard, el, labelled, link } from "../../utils/fixtures";
@@ -117,12 +118,12 @@ describe("updateElements", () => {
       updates: [{ id: "Auth", look: "clean" }],
     });
     expect(byId(clean.elements, "a").roughness).toBe(0);
-    expect(byId(clean.elements, "a-text").fontFamily).toBe(2);
+    expect(byId(clean.elements, "a-text").fontFamily).toBe(FONT_CLEAN);
     const sketch = updateElements(ctx(clean.elements as typeof scene), {
       updates: [{ id: "Auth", look: "sketch" }],
     });
     expect(byId(sketch.elements, "a").roughness).toBe(1);
-    expect(byId(sketch.elements, "a-text").fontFamily).toBe(5);
+    expect(byId(sketch.elements, "a-text").fontFamily).toBe(FONT_SKETCH);
   });
 
   it("skips ids that are no longer on the board and still changes the rest", () => {

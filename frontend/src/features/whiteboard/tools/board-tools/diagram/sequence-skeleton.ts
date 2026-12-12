@@ -1,7 +1,9 @@
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
 import {
   CLEAN,
+  EDGE_INK,
   FONT_CLEAN,
+  TYPE,
   ROUNDED,
   nodeStyle,
 } from "../../utils/diagram-style";
@@ -101,7 +103,12 @@ export function buildSequenceSkeleton(p: {
       backgroundColor: style.fill,
       strokeColor: style.stroke,
       ...(style.shape === "rectangle" ? { roundness: ROUNDED } : {}),
-      label: { text: part.label, fontFamily: FONT_CLEAN },
+      label: {
+        text: part.label,
+        fontFamily: FONT_CLEAN,
+        fontSize: TYPE.label,
+        strokeColor: style.ink,
+      },
       customData: tag,
     } as ExcalidrawElementSkeleton);
   });
@@ -164,7 +171,14 @@ export function buildSequenceSkeleton(p: {
       endArrowhead: kind === "sync" || kind === "self" ? "triangle" : "arrow",
       // A label centred on a small loop would cover it, so a self message's label sits beside the loop instead.
       ...(m.label && kind !== "self"
-        ? { label: { text: m.label, fontFamily: FONT_CLEAN } }
+        ? {
+            label: {
+              text: m.label,
+              fontFamily: FONT_CLEAN,
+              fontSize: TYPE.small,
+              strokeColor: EDGE_INK,
+            },
+          }
         : {}),
       customData: tag,
     } as unknown as ExcalidrawElementSkeleton);
@@ -178,7 +192,8 @@ export function buildSequenceSkeleton(p: {
         y: messageYs[i] + SELF_LOOP.h / 2 - 10,
         text: m.label,
         fontFamily: FONT_CLEAN,
-        fontSize: 18,
+        fontSize: TYPE.small,
+        strokeColor: EDGE_INK,
         customData: tag,
       } as unknown as ExcalidrawElementSkeleton);
     }

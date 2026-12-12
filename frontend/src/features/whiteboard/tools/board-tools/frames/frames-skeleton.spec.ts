@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PALETTE } from "../../utils/diagram-style";
 import { buildFramesSkeleton } from "./frames-skeleton";
 
 let n = 0;
@@ -83,7 +84,7 @@ describe("buildFramesSkeleton", () => {
     const note = sk.find((e) => e.type === "rectangle") as Loose;
     const label = note.label as { strokeColor: string };
     expect(label.strokeColor).not.toBe(note.strokeColor);
-    expect(label.strokeColor).toBe("#343a40");
+    expect(label.strokeColor).toBe(PALETTE.yellow.ink);
   });
 
   it("makes every frame tall enough for the fullest one, with room to add more", () => {

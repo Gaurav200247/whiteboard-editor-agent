@@ -1,5 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { PALETTE, edgeStyle, nodeStyle } from "./diagram-style";
+import { EDGE_INK, PALETTE, TYPE, edgeStyle, nodeStyle } from "./diagram-style";
+
+/** WCAG relative luminance and contrast ratio for two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("text colours", () => {
+  it("gives every colour a text ink that is easy to read on its fill", () => {
+    for (const [name, c] of Object.entries(PALETTE)) {
+      expect(contrast(c.ink, c.fill), name).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it("keeps edge labels readable on a white board", () => {
+    expect(contrast(EDGE_INK, "#ffffff")).toBeGreaterThanOrEqual(7);
+  });
+
+  it("hands the ink of a node's colour to the node", () => {
+    expect(nodeStyle({ kind: "start" }).ink).toBe(PALETTE.green.ink);
+    expect(nodeStyle({ color: "violet" }).ink).toBe(PALETTE.violet.ink);
+  });
+});
+
+describe("type scale", () => {
+  it("steps down from title to label to small, in whole sizes", () => {
+    expect(TYPE.title).toBeGreaterThan(TYPE.label);
+    expect(TYPE.label).toBeGreaterThan(TYPE.small);
+    for (const size of Object.values(TYPE))
+      expect(Number.isInteger(size)).toBe(true);
+  });
+});
 
 describe("nodeStyle", () => {
   it("gives each kind of node its own shape and colour", () => {

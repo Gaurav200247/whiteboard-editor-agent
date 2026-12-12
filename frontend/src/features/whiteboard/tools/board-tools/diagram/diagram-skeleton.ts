@@ -15,7 +15,9 @@ import {
 import { touch } from "../../utils/touch";
 import {
   CLEAN,
+  EDGE_INK,
   FONT_CLEAN,
+  TYPE,
   ROUNDED,
   edgeStyle,
   nodeStyle,
@@ -135,6 +137,8 @@ export function buildDiagramSkeleton(p: {
             label: {
               text: n.label,
               fontFamily: FONT_CLEAN,
+              fontSize: TYPE.label,
+              strokeColor: style.ink,
               textAlign: style.align,
               ...(iconic ? { verticalAlign: "bottom", fontSize: 16 } : {}),
             },
@@ -199,7 +203,14 @@ export function buildDiagramSkeleton(p: {
       ...CLEAN,
       ...edgeStyle(edge),
       ...(edge.label
-        ? { label: { text: edge.label, fontFamily: FONT_CLEAN } }
+        ? {
+            label: {
+              text: edge.label,
+              fontFamily: FONT_CLEAN,
+              fontSize: TYPE.small,
+              strokeColor: EDGE_INK,
+            },
+          }
         : {}),
       customData: tag,
     } as ExcalidrawElementSkeleton);

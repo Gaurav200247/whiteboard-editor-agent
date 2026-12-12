@@ -1,5 +1,11 @@
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
-import { CLEAN, FONT_CLEAN, ROUNDED } from "../../utils/diagram-style";
+import {
+  CLEAN,
+  FONT_CLEAN,
+  PALETTE,
+  ROUNDED,
+  TYPE,
+} from "../../utils/diagram-style";
 import { defaultNewId } from "../diagram/diagram-skeleton";
 
 export interface FrameSpec {
@@ -59,14 +65,14 @@ export function buildFramesSkeleton(p: {
         ...CLEAN,
         strokeWidth: 1,
         fillStyle: "solid",
-        backgroundColor: "#ffec99",
-        strokeColor: "#f08c00",
+        backgroundColor: PALETTE.yellow.fill,
+        strokeColor: PALETTE.yellow.stroke,
         roundness: ROUNDED,
         label: {
           text,
           fontFamily: FONT_CLEAN,
-          fontSize: 16,
-          strokeColor: "#343a40",
+          fontSize: TYPE.label,
+          strokeColor: PALETTE.yellow.ink,
         },
         customData: { ...tag, kind: "sticky" },
       } as ExcalidrawElementSkeleton);
