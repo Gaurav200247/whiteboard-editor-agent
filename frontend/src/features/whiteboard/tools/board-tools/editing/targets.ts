@@ -70,6 +70,16 @@ export function arrowsTouching(
     .map((e) => e.id);
 }
 
+/** Icon images grouped with any of the given elements: they belong to their card and go wherever it goes. */
+export function groupedImages(elements: readonly ExcalidrawElement[], ids: ReadonlySet<string>): string[] {
+  const groups = new Set<string>();
+  for (const e of elements) if (ids.has(e.id)) for (const g of e.groupIds ?? []) groups.add(g);
+  if (!groups.size) return [];
+  return elements
+    .filter((e) => e.type === "image" && !e.isDeleted && (e.groupIds ?? []).some((g) => groups.has(g)))
+    .map((e) => e.id);
+}
+
 /** Removes the given ids from every element's list of bound elements. */
 export function forgetBound(
   elements: readonly ExcalidrawElement[],

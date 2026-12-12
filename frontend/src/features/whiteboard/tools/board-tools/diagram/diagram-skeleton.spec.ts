@@ -107,6 +107,51 @@ describe("buildDiagramSkeleton", () => {
   });
 });
 
+describe("buildDiagramSkeleton styling", () => {
+  const styled = buildDiagramSkeleton({
+    layout: {
+      positions: { a: { x: 0, y: 0, w: 140, h: 70 }, b: { x: 300, y: 0, w: 140, h: 70 }, c: { x: 600, y: 0, w: 200, h: 120 } },
+      size: { w: 800, h: 120 },
+      routes: {},
+    },
+    nodes: [
+      { id: "a", label: "Start", kind: "start" },
+      { id: "b", label: "Order\n---\n+ id", kind: "class" },
+      { id: "c", label: "Pick", shape: "diamond", color: "red" },
+    ],
+    edges: [
+      { from: "a", to: "b", style: "dashed", arrowhead: "triangle_outline" },
+      { from: "b", to: "c", label: "yes" },
+    ],
+    origin: { x: 0, y: 0 },
+    existing: scene,
+    newId,
+  }).skeleton as unknown as Array<Record<string, unknown>>;
+
+  it("draws clean shapes: no sketchy wobble, a solid coloured fill and rounded corners on boxes", () => {
+    const [start, klass, pick] = styled;
+    for (const s of [start, klass, pick]) {
+      expect(s.roughness).toBe(0);
+      expect(s.fillStyle).toBe("solid");
+    }
+    expect(start).toMatchObject({ type: "ellipse", backgroundColor: "#b2f2bb", strokeColor: "#2f9e44" });
+    expect(klass).toMatchObject({ type: "rectangle", roundness: { type: 3 } });
+    expect(pick).toMatchObject({ type: "diamond", backgroundColor: "#ffc9c9" });
+  });
+
+  it("sets a plain typeface on labels and left-aligns a class box", () => {
+    const [start, klass] = styled;
+    expect((start.label as { fontFamily: number }).fontFamily).toBe(2);
+    expect((klass.label as { textAlign: string }).textAlign).toBe("left");
+  });
+
+  it("gives each edge its line style and arrowheads, with straight clean lines", () => {
+    const [, , , dashed, plain] = styled;
+    expect(dashed).toMatchObject({ strokeStyle: "dashed", endArrowhead: "triangle_outline", startArrowhead: null, roughness: 0 });
+    expect(plain).toMatchObject({ strokeStyle: "solid", endArrowhead: "arrow" });
+  });
+});
+
 describe("attachExistingBindings", () => {
   it("binds the arrow to the existing element and records the arrow on it, without mutating the input", () => {
     const current = checkoutBoard();

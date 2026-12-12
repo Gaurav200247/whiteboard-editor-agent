@@ -43,6 +43,7 @@ const TASK_ICON: Record<string, typeof ListIcon> = {
   read_elements: ScanIcon,
   get_selection: PointerIcon,
   create_diagram: ShapesIcon,
+  create_sequence_diagram: ShapesIcon,
   connect: LinkIcon,
   update_elements: PaintIcon,
   move_into_frame: FrameIcon,

@@ -7,7 +7,7 @@ import {
   type SceneIndex,
 } from "../../utils";
 import { touch } from "../../utils/touch";
-import { arrowsTouching, labelIdsOf, resolveTargets } from "./targets";
+import { arrowsTouching, groupedImages, labelIdsOf, resolveTargets } from "./targets";
 import { commit, writeContext } from "./write-context";
 
 const INSIDE = 30;
@@ -100,6 +100,7 @@ export function moveIntoFrame(
   const shapeIds = new Set(items.map((i) => i.rawId));
   const moving = new Set(shapeIds);
   for (const id of labelIdsOf(ctx.elements, shapeIds)) moving.add(id);
+  for (const id of groupedImages(ctx.elements, shapeIds)) moving.add(id);
   // An arrow between two moved shapes travels with them; one with a free end stays put.
   const inner = arrowsTouching(ctx.elements, shapeIds, "both");
   for (const id of inner) moving.add(id);

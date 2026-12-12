@@ -10,6 +10,100 @@ const MAX_EDGES = 80;
 const MAX_READ_IDS = 30;
 const SHAPES = ['rectangle', 'ellipse', 'diamond', 'sticky'] as const;
 const DIRECTIONS = ['right', 'down'] as const;
+const MAX_PARTICIPANTS = 10;
+const MAX_MESSAGES = 40;
+// Mirrored in the browser (frontend/.../utils/diagram-style.ts and icons.ts): the two sides share no code.
+const KINDS = [
+  'start',
+  'end',
+  'process',
+  'decision',
+  'data',
+  'service',
+  'external',
+  'actor',
+  'note',
+  'class',
+  'entity',
+  'state',
+] as const;
+const COLOR_NAMES = [
+  'blue',
+  'green',
+  'yellow',
+  'orange',
+  'red',
+  'violet',
+  'teal',
+  'pink',
+  'gray',
+  'white',
+] as const;
+const ICON_NAMES = [
+  'server',
+  'database',
+  'cache',
+  'queue',
+  'load-balancer',
+  'gateway',
+  'event-bus',
+  'cdn',
+  'globe',
+  'cloud',
+  'upload',
+  'client',
+  'laptop',
+  'phone',
+  'monitor',
+  'user',
+  'users',
+  'cart',
+  'payment',
+  'package',
+  'inventory',
+  'chart',
+  'analytics',
+  'settings',
+  'worker',
+  'auth',
+  'lock',
+  'key',
+  'mail',
+  'file',
+  'folder',
+  'code',
+  'api',
+  'notification',
+  'scheduler',
+  'search',
+  'compute',
+  'storage',
+  'workflow',
+  'container',
+  'microservice',
+  'ai',
+  'brain',
+  'branch',
+  'terminal',
+  'table',
+  'bolt',
+] as const;
+const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
+const ARROWHEADS = [
+  'arrow',
+  'triangle',
+  'triangle_outline',
+  'diamond',
+  'diamond_outline',
+  'circle',
+  'circle_outline',
+  'bar',
+  'none',
+] as const;
+const MESSAGE_KINDS = ['sync', 'reply', 'async', 'self'] as const;
+const LOOKS = ['clean', 'sketch'] as const;
+const oneOf = (list: readonly string[], v: unknown): v is string =>
+  typeof v === 'string' && list.includes(v);
 const ALIAS = /^el_[0-9a-f]{8}$/;
 
 export const NAMED_COLORS: Record<string, string> = {
@@ -124,7 +218,7 @@ export const GET_SELECTION = tool(
 
 export const CREATE_DIAGRAM = tool(
   'create_diagram',
-  `Draw a new diagram. Describe nodes and edges only: positions are worked out for you. Up to ${MAX_NODES} nodes and ${MAX_EDGES} edges per call; send the whole diagram in one call. Keep it readable: about one to one-and-a-half edges per node, main flow first. An edge can also point at an existing element by its id.`,
+  `Draw a new diagram (flowchart, architecture, UML class, state machine, ER, org chart). Describe nodes and edges only: positions, colours and routes are worked out for you. Give each node a kind, and an icon when it helps. Up to ${MAX_NODES} nodes and ${MAX_EDGES} edges per call; send the whole diagram in one call. Keep it readable: about one to one-and-a-half edges per node, main flow first. An edge can also point at an existing element by its id.`,
   {
     nodes: {
       type: 'array',
@@ -136,7 +230,26 @@ export const CREATE_DIAGRAM = tool(
             description: 'Your own short id, used by edges.',
           },
           label: { type: 'string' },
-          shape: { type: 'string', enum: [...SHAPES] },
+          kind: {
+            type: 'string',
+            enum: [...KINDS],
+            description: 'The role the node plays; sets its shape and colour.',
+          },
+          color: {
+            type: 'string',
+            enum: [...COLOR_NAMES],
+            description: 'Only when colour carries meaning.',
+          },
+          icon: {
+            type: 'string',
+            enum: [...ICON_NAMES],
+            description: 'Shown above the label, turning the node into a card.',
+          },
+          shape: {
+            type: 'string',
+            enum: [...SHAPES],
+            description: 'Rarely needed: the kind decides.',
+          },
         },
         required: ['id', 'label'],
       },
@@ -155,6 +268,22 @@ export const CREATE_DIAGRAM = tool(
             description: 'A node id from this call, or an existing element id.',
           },
           label: { type: 'string' },
+          style: {
+            type: 'string',
+            enum: [...LINE_STYLES],
+            description:
+              'Default solid. Dashed for async, optional or return links.',
+          },
+          arrowhead: {
+            type: 'string',
+            enum: [...ARROWHEADS],
+            description: 'At the "to" end. Default arrow.',
+          },
+          startArrowhead: {
+            type: 'string',
+            enum: [...ARROWHEADS],
+            description: 'At the "from" end. Default none.',
+          },
         },
         required: ['from', 'to'],
       },
@@ -173,6 +302,57 @@ export const CREATE_DIAGRAM = tool(
   ['nodes', 'edges'],
 );
 
+export const CREATE_SEQUENCE_DIAGRAM = tool(
+  'create_sequence_diagram',
+  `Draw a sequence diagram: participants across the top with lifelines, and the messages between them top to bottom in the order given. Use this, not create_diagram, for anything where the order of messages over time matters. Up to ${MAX_PARTICIPANTS} participants and ${MAX_MESSAGES} messages.`,
+  {
+    title: {
+      type: 'string',
+      description: 'Put the diagram in a new frame with this title.',
+    },
+    participants: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: {
+            type: 'string',
+            description: 'Your own short id, used by messages.',
+          },
+          label: { type: 'string' },
+          kind: {
+            type: 'string',
+            enum: [...KINDS],
+            description:
+              'actor for people, data for stores, external for third parties; default service.',
+          },
+        },
+        required: ['id', 'label'],
+      },
+    },
+    messages: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          from: { type: 'string' },
+          to: { type: 'string' },
+          label: { type: 'string' },
+          kind: {
+            type: 'string',
+            enum: [...MESSAGE_KINDS],
+            description:
+              'sync (default) is a call, reply is dashed, async is an open arrow, self loops back.',
+          },
+        },
+        required: ['from', 'to'],
+      },
+    },
+    near: { ...REF, description: 'Place the diagram beside this element.' },
+  },
+  ['participants', 'messages'],
+);
+
 export const CONNECT = tool(
   'connect',
   'Draw an arrow between two existing elements.',
@@ -182,7 +362,7 @@ export const CONNECT = tool(
 
 export const UPDATE_ELEMENTS = tool(
   'update_elements',
-  'Change the label or colours of existing elements. Asks the user first.',
+  'Change the label, colours, line style or look (clean or sketch) of existing elements. Asks the user first.',
   {
     updates: {
       type: 'array',
@@ -193,6 +373,17 @@ export const UPDATE_ELEMENTS = tool(
           label: { type: 'string' },
           strokeColor: COLOR,
           backgroundColor: COLOR,
+          strokeStyle: {
+            type: 'string',
+            enum: [...LINE_STYLES],
+            description: 'Line style: solid, dashed or dotted.',
+          },
+          look: {
+            type: 'string',
+            enum: [...LOOKS],
+            description:
+              'clean: straight lines and a plain typeface; sketch: hand-drawn.',
+          },
         },
         required: ['id'],
       },
@@ -230,6 +421,7 @@ export const DELETE_ELEMENTS = tool(
 
 export const WRITE_TOOLS = new Set([
   'create_diagram',
+  'create_sequence_diagram',
   'connect',
   'update_elements',
   'move_into_frame',
@@ -286,6 +478,8 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
   switch (tool) {
     case 'create_diagram':
       return planDiagram(args);
+    case 'create_sequence_diagram':
+      return planSequence(args);
     case 'connect':
     case 'disconnect': {
       const from = str(args.from);
@@ -359,22 +553,33 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
     return refuse(`A diagram can have at most ${MAX_EDGES} edges.`);
 
   const ids = new Set<string>();
-  const cleanNodes: Array<{ id: string; label: string; shape: string }> = [];
+  const cleanNodes: Array<Record<string, string>> = [];
   for (const n of nodes) {
     const id = str(n.id);
     const label = typeof n.label === 'string' ? n.label : null;
     if (!id || label === null)
       return refuse('Every node needs an "id" and a "label".');
     if (ids.has(id)) return refuse(`Node id "${id}" is used twice.`);
-    const shape = n.shape === undefined ? 'rectangle' : asText(n.shape);
-    if (!(SHAPES as readonly string[]).includes(shape)) {
-      return refuse(`Unknown shape "${shape}". Use ${SHAPES.join(', ')}.`);
+    const node: Record<string, string> = { id, label };
+    const choices: Array<[string, readonly string[], string]> = [
+      ['shape', SHAPES, 'shape'],
+      ['kind', KINDS, 'kind of node'],
+      ['color', COLOR_NAMES, 'colour'],
+      ['icon', ICON_NAMES, 'icon'],
+    ];
+    for (const [key, allowed, noun] of choices) {
+      if (n[key] === undefined) continue;
+      if (!oneOf(allowed, n[key]))
+        return refuse(
+          `Unknown ${noun} "${asText(n[key])}". Use ${allowed.join(', ')}.`,
+        );
+      node[key] = n[key];
     }
     ids.add(id);
-    cleanNodes.push({ id, label, shape });
+    cleanNodes.push(node);
   }
 
-  const cleanEdges: Array<{ from: string; to: string; label?: string }> = [];
+  const cleanEdges: Array<Record<string, string>> = [];
   for (const e of edges) {
     const from = str(e.from);
     const to = str(e.to);
@@ -387,11 +592,24 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
         );
       }
     }
-    cleanEdges.push({
-      from,
-      to,
-      ...(str(e.label) ? { label: str(e.label) as string } : {}),
-    });
+    const edge: Record<string, string> = { from, to };
+    if (str(e.label)) edge.label = str(e.label) as string;
+    if (e.style !== undefined) {
+      if (!oneOf(LINE_STYLES, e.style))
+        return refuse(
+          `Unknown line style "${asText(e.style)}". Use ${LINE_STYLES.join(', ')}.`,
+        );
+      edge.style = e.style;
+    }
+    for (const key of ['arrowhead', 'startArrowhead'] as const) {
+      if (e[key] === undefined) continue;
+      if (!oneOf(ARROWHEADS, e[key]))
+        return refuse(
+          `Unknown arrowhead "${asText(e[key])}". Use ${ARROWHEADS.join(', ')}.`,
+        );
+      edge[key] = e[key];
+    }
+    cleanEdges.push(edge);
   }
 
   const direction = args.direction === 'down' ? 'down' : 'right';
@@ -408,6 +626,87 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
       },
       targetIds: [],
       description: `Draw a diagram (${plural(cleanNodes.length, 'shape')}, ${plural(cleanEdges.length, 'connection')})`,
+    },
+  };
+}
+
+function planSequence(args: Record<string, unknown>): PlanResult {
+  const participants = Array.isArray(args.participants)
+    ? (args.participants as Record<string, unknown>[])
+    : [];
+  const messages = Array.isArray(args.messages)
+    ? (args.messages as Record<string, unknown>[])
+    : [];
+  if (participants.length < 2)
+    return refuse('A sequence diagram needs at least 2 participants.');
+  if (participants.length > MAX_PARTICIPANTS)
+    return refuse(
+      `A sequence diagram can have at most ${MAX_PARTICIPANTS} participants.`,
+    );
+  if (!messages.length) return refuse('Give at least one message.');
+  if (messages.length > MAX_MESSAGES)
+    return refuse(
+      `A sequence diagram can have at most ${MAX_MESSAGES} messages.`,
+    );
+
+  const ids = new Set<string>();
+  const cleanParticipants: Array<Record<string, string>> = [];
+  for (const p of participants) {
+    const id = str(p.id);
+    const label = typeof p.label === 'string' ? p.label : null;
+    if (!id || label === null)
+      return refuse('Every participant needs an "id" and a "label".');
+    if (ids.has(id)) return refuse(`Participant id "${id}" is used twice.`);
+    const clean: Record<string, string> = { id, label };
+    if (p.kind !== undefined) {
+      if (!oneOf(KINDS, p.kind))
+        return refuse(
+          `Unknown kind "${asText(p.kind)}". Use ${KINDS.join(', ')}.`,
+        );
+      clean.kind = p.kind;
+    }
+    ids.add(id);
+    cleanParticipants.push(clean);
+  }
+
+  const cleanMessages: Array<Record<string, string>> = [];
+  for (const m of messages) {
+    const from = str(m.from);
+    const to = str(m.to);
+    for (const end of [from, to]) {
+      if (!end || !ids.has(end))
+        return refuse(
+          `Unknown participant "${end ?? ''}" in a message. Use one of: ${[...ids].join(', ')}.`,
+        );
+    }
+    const clean: Record<string, string> = {
+      from: from as string,
+      to: to as string,
+    };
+    if (typeof m.label === 'string' && m.label.trim())
+      clean.label = m.label.trim();
+    if (m.kind !== undefined) {
+      if (!oneOf(MESSAGE_KINDS, m.kind))
+        return refuse(
+          `Unknown message kind "${asText(m.kind)}". Use ${MESSAGE_KINDS.join(', ')}.`,
+        );
+      clean.kind = m.kind;
+    }
+    cleanMessages.push(clean);
+  }
+
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'create_sequence_diagram',
+      browserArgs: {
+        participants: cleanParticipants,
+        messages: cleanMessages,
+        ...(str(args.title) ? { title: str(args.title) } : {}),
+        ...(str(args.near) ? { near: str(args.near) } : {}),
+      },
+      targetIds: [],
+      description: `Draw a sequence diagram (${plural(cleanParticipants.length, 'participant')}, ${plural(cleanMessages.length, 'message')})`,
     },
   };
 }
@@ -432,6 +731,20 @@ function planUpdate(args: Record<string, unknown>): PlanResult {
           `"${asText(u[key])}" is not a colour. Use a name or #rrggbb.`,
         );
       change[key] = hex;
+    }
+    if (u.strokeStyle !== undefined) {
+      if (!oneOf(LINE_STYLES, u.strokeStyle))
+        return refuse(
+          `"${asText(u.strokeStyle)}" is not a line style. Use ${LINE_STYLES.join(', ')}.`,
+        );
+      change.strokeStyle = u.strokeStyle;
+    }
+    if (u.look !== undefined) {
+      if (!oneOf(LOOKS, u.look))
+        return refuse(
+          `"${asText(u.look)}" is not a look. Use ${LOOKS.join(', ')}.`,
+        );
+      change.look = u.look;
     }
     if (Object.keys(change).length === 1)
       return refuse(`Update for "${id}" has nothing to change.`);

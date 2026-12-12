@@ -186,6 +186,15 @@ describe("routePoints", () => {
   });
 });
 
+describe("nodeSize for multi-line labels", () => {
+  it("sizes a class box by its longest line and its number of lines", () => {
+    const klass = nodeSize({ label: "Order\n---\n+ id: int\n+ total(): Money\n+ cancel()", shape: "rectangle" });
+    const oneLine = nodeSize({ label: "Order", shape: "rectangle" });
+    expect(klass.h).toBeGreaterThan(oneLine.h + 60);
+    expect(klass.w).toBeLessThan(260);
+  });
+});
+
 describe("connectRects", () => {
   it("joins facing sides: right-to-left for side by side, bottom-to-top when stacked", () => {
     const left = { x: 0, y: 0, w: 100, h: 60 };

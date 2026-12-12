@@ -8,6 +8,7 @@ const LABELS: Record<string, string> = {
   read_elements: "Read element details",
   get_selection: "Checked your selection",
   create_diagram: "Drew a diagram",
+  create_sequence_diagram: "Drew a sequence diagram",
   connect: "Connected elements",
   update_elements: "Changed elements",
   move_into_frame: "Grouped into a frame",
@@ -24,6 +25,7 @@ const IN_PROGRESS: Record<string, string> = {
   read_elements: "Reading element details",
   get_selection: "Checking your selection",
   create_diagram: "Drawing a diagram",
+  create_sequence_diagram: "Drawing a sequence diagram",
   connect: "Connecting elements",
   update_elements: "Changing elements",
   move_into_frame: "Grouping into a frame",
@@ -46,6 +48,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** The detail shown next to a label: what it searched for or acted on, from its arguments. */
 export function toolDetail(args: Record<string, unknown>): string {
   if (Array.isArray(args.nodes)) return plural(args.nodes.length, "shape");
+  if (Array.isArray(args.participants)) return `${plural(args.participants.length, "participant")}, ${plural(Array.isArray(args.messages) ? args.messages.length : 0, "message")}`;
   if (Array.isArray(args.updates)) return plural(args.updates.length, "element");
   if (Array.isArray(args.ids)) return plural(args.ids.length, "element");
   if (typeof args.from === "string" && typeof args.to === "string") return `${args.from} → ${args.to}`;

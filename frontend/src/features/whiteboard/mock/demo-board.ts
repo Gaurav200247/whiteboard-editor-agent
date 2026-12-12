@@ -1,4 +1,5 @@
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
+import { CLEAN, FONT_CLEAN, PALETTE, ROUNDED, type ColorName } from "../tools/utils/diagram-style";
 
 const BOX = { width: 170, height: 64 } as const;
 const STICKY = { width: 150, height: 110 } as const;
@@ -11,13 +12,25 @@ const STICKY_STYLE = {
 
 const POSITIONS = new Map<string, { x: number; y: number }>();
 
-const box = (id: string, text: string, x: number, y: number): ExcalidrawElementSkeleton => {
+const box = (id: string, text: string, x: number, y: number, color: ColorName = "blue"): ExcalidrawElementSkeleton => {
   POSITIONS.set(id, { x, y });
-  return { type: "rectangle", id, x, y, ...BOX, label: { text } };
+  return {
+    type: "rectangle",
+    id,
+    x,
+    y,
+    ...BOX,
+    ...CLEAN,
+    fillStyle: "solid",
+    backgroundColor: PALETTE[color].fill,
+    strokeColor: PALETTE[color].stroke,
+    roundness: ROUNDED,
+    label: { text, fontFamily: FONT_CLEAN },
+  };
 };
 
 /** A straight arrow between two boxes' facing edges. Binding keeps it attached when they move; the geometry is set here because conversion doesn't place it. */
-const arrow = (from: string, to: string): ExcalidrawElementSkeleton => {
+const arrow = (from: string, to: string, dashed = false): ExcalidrawElementSkeleton => {
   const a = POSITIONS.get(from)!;
   const b = POSITIONS.get(to)!;
   const dx = b.x - a.x;
@@ -37,6 +50,8 @@ const arrow = (from: string, to: string): ExcalidrawElementSkeleton => {
     height: end.y - start.y,
     start: { id: from },
     end: { id: to },
+    ...CLEAN,
+    strokeStyle: dashed ? "dashed" : "solid",
   };
 };
 
@@ -47,7 +62,9 @@ const sticky = (id: string, text: string, x: number, y: number): ExcalidrawEleme
   y,
   ...STICKY,
   ...STICKY_STYLE,
-  label: { text },
+  strokeColor: PALETTE.yellow.stroke,
+  roundness: ROUNDED,
+  label: { text, fontFamily: FONT_CLEAN },
 });
 
 const heading = (id: string, text: string, x: number, y: number): ExcalidrawElementSkeleton => ({
@@ -57,25 +74,26 @@ const heading = (id: string, text: string, x: number, y: number): ExcalidrawElem
   y,
   text,
   fontSize: 22,
+  fontFamily: FONT_CLEAN,
 });
 
 /** First-visit board: a small service architecture and a sticky-note retro, each in its own frame. */
 export const DEMO_BOARD: ExcalidrawElementSkeleton[] = [
-  box("web", "Web App", 0, 120),
-  box("gateway", "API Gateway", 260, 120),
-  box("auth", "Auth Service", 520, 0),
+  box("web", "Web App", 0, 120, "gray"),
+  box("gateway", "API Gateway", 260, 120, "violet"),
+  box("auth", "Auth Service", 520, 0, "orange"),
   box("orders", "Orders Service", 520, 120),
   box("payments", "Payments Service", 520, 240),
-  box("orders-db", "Orders DB", 780, 120),
-  box("payments-db", "Payments DB", 780, 240),
-  box("cache", "Cache", 260, 260),
+  box("orders-db", "Orders DB", 780, 120, "teal"),
+  box("payments-db", "Payments DB", 780, 240, "teal"),
+  box("cache", "Cache", 260, 260, "green"),
   arrow("web", "gateway"),
   arrow("gateway", "auth"),
   arrow("gateway", "orders"),
   arrow("gateway", "payments"),
   arrow("orders", "orders-db"),
   arrow("payments", "payments-db"),
-  arrow("gateway", "cache"),
+  arrow("gateway", "cache", true),
   {
     type: "frame",
     name: "Checkout service",

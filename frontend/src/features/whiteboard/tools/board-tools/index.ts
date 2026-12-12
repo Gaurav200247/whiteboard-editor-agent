@@ -1,6 +1,7 @@
 import type { ToolHandler } from "../types";
 import { connectTool } from "./diagram/connect.tools";
 import { createDiagramTool } from "./diagram/create-diagram.tools";
+import { createSequenceDiagramTool } from "./diagram/create-sequence.tools";
 import { deleteElementsTool } from "./editing/delete-elements.tools";
 import { disconnectTool } from "./editing/disconnect.tools";
 import { moveIntoFrameTool } from "./editing/move-into-frame.tools";
@@ -21,6 +22,7 @@ export const BOARD_TOOLS: Record<string, ToolHandler> = {
   read_elements: readElementsTool,
   get_selection: getSelectionTool,
   create_diagram: createDiagramTool,
+  create_sequence_diagram: createSequenceDiagramTool,
   connect: connectTool,
   update_elements: updateElementsTool,
   move_into_frame: moveIntoFrameTool,

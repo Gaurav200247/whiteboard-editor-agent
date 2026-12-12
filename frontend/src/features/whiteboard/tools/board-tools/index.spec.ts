@@ -11,6 +11,7 @@ describe("board tool registry", () => {
       "read_elements",
       "get_selection",
       "create_diagram",
+      "create_sequence_diagram",
       "connect",
       "update_elements",
       "move_into_frame",

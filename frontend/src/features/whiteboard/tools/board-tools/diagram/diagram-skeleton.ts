@@ -9,17 +9,27 @@ import {
 } from "../../utils";
 import { arrowGeometry, routePoints, type Layout } from "../../utils/elk-layout";
 import { touch } from "../../utils/touch";
+import { CLEAN, FONT_CLEAN, ROUNDED, edgeStyle, nodeStyle } from "../../utils/diagram-style";
+import { iconFile, type IconFile } from "../../utils/icons";
 
 export interface DiagramNode {
   id: string;
   label: string;
-  shape: string;
+  shape?: string;
+  /** The role the node plays (start, decision, data, class...): picks its shape and colour. */
+  kind?: string;
+  color?: string;
+  /** An icon shown above the label (see ICON_NAMES). */
+  icon?: string;
 }
 
 export interface DiagramEdge {
   from: string;
   to: string;
   label?: string;
+  style?: string;
+  arrowhead?: string;
+  startArrowhead?: string;
 }
 
 /** An arrow end that has to be attached to an element already on the board, after conversion. */
@@ -29,8 +39,10 @@ export interface ExistingBinding {
   elementId: string;
 }
 
-export const STICKY_COLOR = "#ffec99";
 export const FRAME_PADDING = { x: 30, top: 60, bottom: 30 };
+
+const ICON_SIZE = 44;
+const ICON_TOP = 14;
 
 export const defaultNewId = (name: string): string =>
   `ai-${globalThis.crypto.randomUUID().slice(0, 8)}-${name}`;
@@ -62,7 +74,10 @@ export function buildDiagramSkeleton(p: {
   existingBindings: ExistingBinding[];
   /** Diagram node id to the id of the shape created for it. */
   shapeIds: Record<string, string>;
+  /** Image files the icons need on the board (one per icon and colour). */
+  files: IconFile[];
 } {
+  const files = new Map<string, IconFile>();
   const newId = p.newId ?? defaultNewId;
   const tag = p.runId ? { agentRunId: p.runId } : {};
   const shapeIds: Record<string, string> = {};
@@ -75,18 +90,45 @@ export function buildDiagramSkeleton(p: {
     shapeIds[n.id] = id;
     const rect = { x: p.origin.x + pos.x, y: p.origin.y + pos.y, w: pos.w, h: pos.h };
     nodeEndpoints.set(n.id, { id, rect, existing: false });
-    const sticky = n.shape === "sticky";
+    const style = nodeStyle(n);
+    const sticky = style.shape === "sticky";
+    // A card with an icon is a rounded box with the icon on top and the label underneath, grouped so they move together.
+    const iconic = !!n.icon;
+    const group = iconic ? { groupIds: [`grp-${id}`] } : {};
     skeleton.push({
-      type: sticky ? "rectangle" : (n.shape as "rectangle" | "ellipse" | "diamond"),
+      type: sticky ? "rectangle" : iconic ? "rectangle" : style.shape,
       id,
       x: rect.x,
       y: rect.y,
       width: rect.w,
       height: rect.h,
-      ...(n.label ? { label: { text: n.label } } : {}),
-      ...(sticky ? { backgroundColor: STICKY_COLOR, fillStyle: "solid", roughness: 0 } : {}),
+      ...CLEAN,
+      fillStyle: "solid",
+      backgroundColor: style.fill,
+      strokeColor: style.stroke,
+      ...(style.shape === "rectangle" || sticky || iconic ? { roundness: ROUNDED } : {}),
+      ...group,
+      ...(n.label
+        ? { label: { text: n.label, fontFamily: FONT_CLEAN, textAlign: style.align, ...(iconic ? { verticalAlign: "bottom", fontSize: 16 } : {}) } }
+        : {}),
       customData: { ...tag, ...(sticky ? { kind: "sticky" } : {}) },
     } as ExcalidrawElementSkeleton);
+    if (n.icon) {
+      const file = iconFile(n.icon, style.stroke);
+      files.set(file.id, file);
+      skeleton.push({
+        type: "image",
+        id: newId(`${n.id}-icon`),
+        fileId: file.id,
+        status: "saved",
+        x: rect.x + (rect.w - ICON_SIZE) / 2,
+        y: rect.y + ICON_TOP,
+        width: ICON_SIZE,
+        height: ICON_SIZE,
+        ...group,
+        customData: tag,
+      } as unknown as ExcalidrawElementSkeleton);
+    }
   }
 
   const endpoint = (ref: string): Endpoint => {
@@ -120,7 +162,9 @@ export function buildDiagramSkeleton(p: {
       ...route,
       ...(from.existing ? {} : { start: { id: from.id } }),
       ...(to.existing ? {} : { end: { id: to.id } }),
-      ...(edge.label ? { label: { text: edge.label } } : {}),
+      ...CLEAN,
+      ...edgeStyle(edge),
+      ...(edge.label ? { label: { text: edge.label, fontFamily: FONT_CLEAN } } : {}),
       customData: tag,
     } as ExcalidrawElementSkeleton);
   });
@@ -138,7 +182,7 @@ export function buildDiagramSkeleton(p: {
     } as ExcalidrawElementSkeleton);
   }
 
-  return { skeleton, existingBindings, shapeIds };
+  return { skeleton, existingBindings, shapeIds, files: [...files.values()] };
 }
 
 /**

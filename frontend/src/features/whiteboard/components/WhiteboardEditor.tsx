@@ -121,7 +121,14 @@ export default function WhiteboardEditor() {
         theme={dark ? "dark" : "light"}
         initialData={{
           elements: initial.elements,
-          appState: { viewBackgroundColor: initial.viewBackgroundColor },
+          appState: {
+            viewBackgroundColor: initial.viewBackgroundColor,
+            currentItemRoughness: 0,
+            currentItemFontFamily: 2,
+            currentItemStrokeWidth: 2,
+            currentItemFillStyle: "solid",
+            currentItemRoundness: "round",
+          },
           scrollToContent: true,
         }}
         excalidrawAPI={(api) => {

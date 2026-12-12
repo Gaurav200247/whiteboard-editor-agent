@@ -6,6 +6,8 @@ export interface LayoutNode {
   id: string;
   label: string;
   shape: string;
+  /** The node carries an icon above its label. */
+  icon?: boolean;
 }
 
 export interface LayoutEdge {
@@ -26,11 +28,16 @@ const HEIGHT = 70;
 const STICKY_SIZE = 120;
 
 /** A box big enough for its label; stickies are square. */
-export function nodeSize(node: Pick<LayoutNode, "label" | "shape">): { w: number; h: number } {
+export function nodeSize(node: Pick<LayoutNode, "label" | "shape"> & { icon?: boolean }): { w: number; h: number } {
   if (node.shape === "sticky") return { w: STICKY_SIZE, h: STICKY_SIZE };
-  const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, 9 * node.label.length + 40));
+  // A label may span lines (a class box lists its members): width follows the longest, height the count.
+  const lines = node.label.split("\n");
+  const longest = Math.max(...lines.map((l) => l.length));
+  const w = Math.min(MAX_WIDTH, Math.max(node.icon ? 150 : MIN_WIDTH, 9 * longest + 40));
+  // A card with an icon stacks the icon over the label.
+  const h = node.icon ? 84 + lines.length * 22 : Math.max(HEIGHT, lines.length * 26 + 24);
   // A diamond needs more room around its text.
-  return node.shape === "diamond" ? { w: Math.round(w * 1.25), h: 100 } : { w, h: HEIGHT };
+  return node.shape === "diamond" ? { w: Math.round(w * 1.25), h: Math.max(100, h) } : { w, h };
 }
 
 // Beyond this many nodes a long chain wraps into rows aiming for a screen-like shape, rather than one endless strip.

@@ -74,7 +74,7 @@ Guards in `runTool`: only tools in the agent's config reach the browser; an iden
 
 ### The tool set
 
-The model sees elements by a short alias (`el_` plus 8 hex digits) and a label, never coordinates and never raw Excalidraw ids. Read tools: `describe_board`, `query_elements`, `find_text`, `get_connections`, `read_elements`, `get_selection`. Write tools: `create_diagram`, `connect`, `update_elements`, `move_into_frame`, `disconnect`, `delete_elements`.
+The model sees elements by a short alias (`el_` plus 8 hex digits) and a label, never coordinates and never raw Excalidraw ids. Read tools: `describe_board`, `query_elements`, `find_text`, `get_connections`, `read_elements`, `get_selection`. Write tools: `create_diagram` (nodes with a `kind`, `color` and `icon`; edges with line styles and arrowheads), `create_sequence_diagram`, `connect`, `update_elements`, `move_into_frame`, `disconnect`, `delete_elements`.
 
 **Writes:** creating (`create_diagram`, `connect`) runs directly. Changing or removing what is already on the board (`CONFIRM_TOOLS`) asks first: `planWrite` validates and normalises the arguments, then `checkWrite` reads the targets with a silent `read_elements` (an id no longer on the board fails the call), builds `items` (label, before, after) and sends `confirmation-request`, waiting up to 2 minutes. No answer, a cancel or a decline all mean no. The user may allow only some items; the write then runs on those. A decline ends the run.
 
@@ -118,6 +118,8 @@ REST: `GET /health`, `GET /telemetry/tools`, `GET /telemetry/runs`.
 **Change the model or provider:** `llm.service.ts` only, plus env vars in `src/config/env.schema.ts` and `.env.example`.
 
 **Change a limit:** constants at the top of `agent.service.ts`, `decision.ts` and `context.ts`; `maxIterations` in the config.
+
+Diagram quality lives in the prompt too: `agents-config/diagram-guide.ts` teaches the editor designer rules and gives worked examples (flowchart, architecture with icons, UML class, sequence, state, ER, org chart). Drawn elements are clean by default (no sketchy lines, soft colours, rounded cards).
 
 Prompt wording matters: the editor must call a changing tool directly (the app asks the user), and the analyst must never ask the user to confirm a change. Both were real failures in live runs.
 

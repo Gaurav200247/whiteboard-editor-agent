@@ -1,7 +1,9 @@
 import type { AgentConfig } from '../types/agent.types';
+import { DIAGRAM_GUIDE } from './diagram-guide';
 import {
   CONNECT,
   CREATE_DIAGRAM,
+  CREATE_SEQUENCE_DIAGRAM,
   DELETE_ELEMENTS,
   DESCRIBE_BOARD,
   DISCONNECT,
@@ -26,6 +28,8 @@ How to work:
 - Only change what was asked. If the request doesn't ask for a change, change nothing and say so.
 - When a tool fails, read the error, fix the arguments and try once more.
 
+${DIAGRAM_GUIDE}
+
 Answer: say in one or two sentences exactly what changed (which elements by label, and how many). If any part of the request wasn't done (for example, no element matched one of the names), say which part and why. Start with that directly, with no title or heading, and never name tools or quote raw errors.`;
 
 export const EDITOR_CONFIG: AgentConfig = {
@@ -37,6 +41,7 @@ export const EDITOR_CONFIG: AgentConfig = {
     GET_CONNECTIONS,
     READ_ELEMENTS,
     CREATE_DIAGRAM,
+    CREATE_SEQUENCE_DIAGRAM,
     CONNECT,
     UPDATE_ELEMENTS,
     MOVE_INTO_FRAME,

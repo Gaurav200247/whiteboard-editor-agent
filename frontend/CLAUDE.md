@@ -58,6 +58,10 @@ The agent sees elements as an alias (`el_` plus 8 hex, `toAlias` in `utils/scene
 
 Two Excalidraw 0.18 facts the code depends on: `convertToExcalidrawElements` binds arrows only between elements in the same batch (so `create_diagram`/`connect` attach arrows to existing elements afterwards with `attachExistingBindings`), and it does not place arrows (geometry is computed from the boxes, see `routePoints`). There is no "mounted" callback; the first `onChange` is the first moment view changes take effect.
 
+### How diagrams are drawn
+
+`utils/diagram-style.ts` holds the look (palette, node kinds, edge styles, clean strokes); `utils/icons.ts` renders lucide icons to SVG images tinted per node (a node with an icon is a card: image on top, grouped with its box, file stored with `api.addFiles`). `create_diagram` lays nodes out with ELK and uses its routed edges (`utils/elk-layout.ts`: sparse pipelines wrap into rows, dense graphs pick the better orientation); `create_sequence_diagram` uses plain geometry (`board-tools/diagram/sequence-skeleton.ts`). New diagrams are placed clear of existing elements and frames. Icon images are hidden from the agent and travel with their card on delete and move.
+
 ### Engine and state
 
 `lib/engine.ts` is the only place that knows the wire event names. It maps `agent.run.*` events onto `agent.slice`, runs `tool-call`s, builds readable result views (`tool-views.ts`), and attaches them to the task when `task.completed` arrives with the same id. Components read run state from `agent.slice`, never from the socket.

@@ -2,6 +2,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ToolContext, WriteResult } from "../../types";
 import { buildSceneIndex, type BoardItem } from "../../utils";
 import { touch } from "../../utils/touch";
+import { FONT_CLEAN, FONT_SKETCH } from "../../utils/diagram-style";
 import { NOTHING_LEFT, tryResolve } from "./targets";
 import { makeWriteHandler } from "./write-context";
 
@@ -10,6 +11,9 @@ export interface Update {
   label?: string;
   strokeColor?: string;
   backgroundColor?: string;
+  strokeStyle?: "solid" | "dashed" | "dotted";
+  /** clean: straight lines and a plain typeface; sketch: hand-drawn. */
+  look?: "clean" | "sketch";
 }
 
 const PADDING = 10;
@@ -130,7 +134,19 @@ function applyUpdate(elements: ExcalidrawElement[], item: BoardItem, u: Update):
     // A transparent shape needs a solid fill for a new background to show.
     if (!before || before === "transparent") patch.fillStyle = "solid";
   }
-  return Object.keys(patch).length ? replace(next, new Map([[item.rawId, patch]])) : next;
+  if (u.strokeStyle) patch.strokeStyle = u.strokeStyle;
+  const patches = new Map<string, Record<string, unknown>>();
+  if (u.look) {
+    patch.roughness = u.look === "clean" ? 0 : 1;
+    const fontFamily = u.look === "clean" ? FONT_CLEAN : FONT_SKETCH;
+    if (item.type === "text") patch.fontFamily = fontFamily;
+    for (const e of next) {
+      const t = e as unknown as TextLike;
+      if (t.type === "text" && t.containerId === item.rawId && !t.isDeleted) patches.set(e.id, { fontFamily });
+    }
+  }
+  if (Object.keys(patch).length) patches.set(item.rawId, { ...(patches.get(item.rawId) ?? {}), ...patch });
+  return patches.size ? replace(next, patches) : next;
 }
 
 /** Renames and recolours elements. Ids that vanished since the agent looked are skipped and reported. */

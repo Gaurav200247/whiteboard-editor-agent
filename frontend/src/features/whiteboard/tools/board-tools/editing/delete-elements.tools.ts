@@ -1,7 +1,7 @@
 import type { ToolContext, WriteResult } from "../../types";
 import { buildSceneIndex } from "../../utils";
 import { touch } from "../../utils/touch";
-import { arrowsTouching, forgetBound, labelIdsOf, resolveTargets } from "./targets";
+import { arrowsTouching, forgetBound, groupedImages, labelIdsOf, resolveTargets } from "./targets";
 import { makeWriteHandler } from "./write-context";
 
 /**
@@ -16,6 +16,7 @@ export function deleteElements(ctx: ToolContext, args: { ids: string[] }): Write
   const frames = new Set(items.filter((i) => i.type === "frame").map((i) => i.rawId));
   for (const id of arrowsTouching(ctx.elements, doomed)) doomed.add(id);
   for (const id of labelIdsOf(ctx.elements, doomed)) doomed.add(id);
+  for (const id of groupedImages(ctx.elements, doomed)) doomed.add(id);
 
   const elements = forgetBound(ctx.elements, doomed, (e) => {
     if (doomed.has(e.id)) return touch(e, { isDeleted: true });

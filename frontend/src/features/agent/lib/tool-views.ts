@@ -90,6 +90,13 @@ const VIEWS: Record<string, (r: Obj, args: Obj) => ToolView> = {
       chips: chipsOf(created.map((c) => str(c.label))),
     };
   },
+  create_sequence_diagram: (r) => {
+    const created = arr(r.created);
+    return {
+      summary: `Drew a sequence diagram: ${plural(num(r.participants), "participant")}, ${plural(num(r.messages), "message")}`,
+      chips: chipsOf(created.map((c) => str(c.label))),
+    };
+  },
   connect: () => ({ summary: "Connected two elements" }),
   update_elements: (r) => {
     const changed = arr(r.changed);

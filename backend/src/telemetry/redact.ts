@@ -5,6 +5,13 @@ const KEEP_STRINGS = new Set([
   'match',
   'strokeColor',
   'backgroundColor',
+  'kind',
+  'style',
+  'arrowhead',
+  'startArrowhead',
+  'strokeStyle',
+  'look',
+  'icon',
 ]);
 
 /**

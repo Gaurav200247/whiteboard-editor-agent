@@ -127,6 +127,8 @@ export function buildSceneIndex(
   const taken = new Set<string>();
 
   for (const e of live) {
+    // An icon is decoration on its card, not an element the agent works with.
+    if (e.type === "image") continue;
     // Text inside a shape or on an arrow is the label of that element, not an element of its own.
     if (e.type === "text" && e.containerId && present.has(e.containerId)) {
       continue;

@@ -79,6 +79,21 @@ describe("updateElements", () => {
     expect(out.summary.cannotLabel).toEqual([toAlias("empty")]);
   });
 
+  it("changes the line style of an element", () => {
+    const out = updateElements(ctx(), { updates: [{ id: "Cache", strokeStyle: "dashed" }] });
+    expect(byId(out.elements, "cache").strokeStyle).toBe("dashed");
+  });
+
+  it("makes an element and its label look clean or sketchy", () => {
+    const scene = [...labelled("a", "Auth", { roughness: 2 })];
+    const clean = updateElements(ctx(scene), { updates: [{ id: "Auth", look: "clean" }] });
+    expect(byId(clean.elements, "a").roughness).toBe(0);
+    expect(byId(clean.elements, "a-text").fontFamily).toBe(2);
+    const sketch = updateElements(ctx(clean.elements as typeof scene), { updates: [{ id: "Auth", look: "sketch" }] });
+    expect(byId(sketch.elements, "a").roughness).toBe(1);
+    expect(byId(sketch.elements, "a-text").fontFamily).toBe(5);
+  });
+
   it("skips ids that are no longer on the board and still changes the rest", () => {
     const out = updateElements(ctx(), {
       updates: [
