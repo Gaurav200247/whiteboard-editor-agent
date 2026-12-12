@@ -17,6 +17,9 @@ const DEFAULT_FONT_SIZE = 20;
 const LINE_HEIGHT = 1.25;
 const CHAR_WIDTH = 0.55;
 
+/** A shape with nothing to rename: there is no bound text, and creating one needs Excalidraw internals. */
+class NoTextError extends Error {}
+
 interface TextLike {
   type: string;
   id: string;
@@ -77,7 +80,7 @@ function setLabel(
     return t.type === "text" && t.containerId === item.rawId && !t.isDeleted;
   });
   if (!textEl) {
-    throw new Error(`"${item.label || item.type}" has no text to change.`);
+    throw new NoTextError(`"${item.label || item.type}" has no text to change.`);
   }
 
   const container = item.raw;
@@ -137,6 +140,7 @@ export function updateElements(ctx: ToolContext, args: { updates: Update[] }): W
   let elements = [...ctx.elements];
   const changed = new Map<string, string>();
   const skipped: string[] = [];
+  const cannotLabel: Array<{ id: string; message: string }> = [];
 
   for (const u of args.updates) {
     const item = tryResolve(index, u.id);
@@ -144,16 +148,32 @@ export function updateElements(ctx: ToolContext, args: { updates: Update[] }): W
       skipped.push(u.id);
       continue;
     }
-    elements = applyUpdate(elements, item, u);
-    changed.set(item.alias, item.label);
+    try {
+      elements = applyUpdate(elements, item, u);
+      changed.set(item.alias, item.label);
+    } catch (err) {
+      if (!(err instanceof NoTextError)) throw err;
+      // One shape that cannot be renamed must not discard the changes the user approved for the others.
+      cannotLabel.push({ id: item.alias, message: err.message });
+      if (u.strokeColor || u.backgroundColor) {
+        elements = applyUpdate(elements, item, { ...u, label: undefined });
+        changed.set(item.alias, item.label);
+      }
+    }
   }
-  if (!changed.size) throw new Error(NOTHING_LEFT);
+  if (!changed.size) {
+    throw cannotLabel.length ? new NoTextError(cannotLabel[0].message) : new Error(NOTHING_LEFT);
+  }
 
   return {
     elements,
     changedIds: [...changed.keys()],
     createdIds: [],
-    summary: { skipped, changed: [...changed].map(([id, label]) => ({ id, label })) },
+    summary: {
+      skipped,
+      cannotLabel: cannotLabel.map((c) => c.id),
+      changed: [...changed].map(([id, label]) => ({ id, label })),
+    },
   };
 }
 

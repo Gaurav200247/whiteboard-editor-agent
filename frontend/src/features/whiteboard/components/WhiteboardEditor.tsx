@@ -32,6 +32,7 @@ export default function WhiteboardEditor() {
   const lastSignature = useRef<number | null>(null);
   // Excalidraw has no "mounted" hook; its first onChange is the first moment view changes take effect.
   const pendingFit = useRef(false);
+  const dirty = useRef(false);
 
   useEffect(() => {
     nameRef.current = name;
@@ -70,11 +71,22 @@ export default function WhiteboardEditor() {
   const persist = () => {
     const api = apiRef.current;
     if (!api) return;
+    dirty.current = false;
     dispatch(saveStateSet("saving"));
     saveBoard(api.getSceneElements(), api.getAppState(), nameRef.current)
       .then(() => dispatch(saveStateSet("saved")))
       .catch(() => dispatch(saveStateSet("unsaved")));
   };
+
+  // An edit made within the debounce window still reaches storage as the page goes away.
+  useEffect(() => {
+    const flush = () => {
+      if (dirty.current) persist();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Renaming the board saves it too.
   useEffect(() => {
@@ -96,6 +108,7 @@ export default function WhiteboardEditor() {
     if (signature === lastSignature.current) return;
     lastSignature.current = signature;
     dispatch(saveStateSet("unsaved"));
+    dirty.current = true;
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(persist, SAVE_DEBOUNCE_MS);
   };

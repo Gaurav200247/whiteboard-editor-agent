@@ -77,6 +77,9 @@ function harness(opts: Options) {
     executeTool: jest.fn(
       (...call: [string, string, Record<string, unknown>?]) => {
         const out = opts.tools?.[call[1]];
+        if (typeof out === 'function') {
+          return Promise.resolve((out as (a: unknown) => unknown)(call[2]));
+        }
         if (out instanceof Error) return Promise.reject(out);
         return Promise.resolve(out ?? {});
       },
@@ -156,6 +159,8 @@ describe('AgentService run loop', () => {
     ).toHaveLength(1);
     const second = h.snapshots[1].find((m) => m.tool_call_id === 'b');
     expect(second?.content).toContain('already');
+    // The earlier result may have been elided from context, so the repeat hands it back instead of leaving the model stuck.
+    expect(second?.content).toContain('"total":0');
   });
 
   it('never sends a tool the agent does not have to the browser', async () => {
@@ -226,6 +231,8 @@ describe('AgentService run loop', () => {
     expect(
       h.result().some((e) => e.payload.errorCode === 'RUN_IN_PROGRESS'),
     ).toBe(true);
+    // The rejected run must not announce itself: the browser would mistake it for the live one.
+    expect(h.names().filter((n) => n === 'agent.run.started')).toHaveLength(1);
     release(say('done'));
     await first;
   });
@@ -301,6 +308,44 @@ describe('AgentService writes', () => {
     expect(
       h.socket.executeTool.mock.calls.some((c) => c[1] === 'create_diagram'),
     ).toBe(true);
+  });
+
+  it('checks more than 30 targets in chunks and still asks once for all of them', async () => {
+    const ids = Array.from(
+      { length: 35 },
+      (_, i) => `el_${String(i).padStart(8, '0')}`,
+    );
+    const reads: string[][] = [];
+    const h = harness({
+      ...editorFlow,
+      chat: [call('delete_elements', { ids }), say('Removed them.')],
+      tools: {
+        read_elements: (args: { ids: string[] }) => {
+          reads.push(args.ids);
+          return {
+            elements: args.ids.map((id) => ({
+              id,
+              label: id,
+              type: 'rectangle',
+            })),
+            missing: [],
+          };
+        },
+        delete_elements: { changedIds: ids, createdIds: [] },
+      },
+    });
+    await run(h);
+    expect(reads.map((r) => r.length)).toEqual([30, 5]);
+    expect(h.socket.requestConfirmation).toHaveBeenCalledTimes(1);
+    const asked = h.socket.requestConfirmation.mock.calls[0] as unknown as [
+      string,
+      { items: unknown[] },
+    ];
+    expect(asked[1].items).toHaveLength(35);
+    const del = h.socket.executeTool.mock.calls.find(
+      (c) => c[1] === 'delete_elements',
+    );
+    expect((del?.[2] as { ids: string[] }).ids).toHaveLength(35);
   });
 
   it('refuses an invalid write before it reaches the browser', async () => {

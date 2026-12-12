@@ -8,6 +8,19 @@ const KEEP_STRINGS = new Set([
 ]);
 
 /**
+ * An error message with the user's words taken out: quoted text, anything in
+ * parentheses and the label lists the browser puts in its errors. Element
+ * aliases stay, since they say which element without saying what it is called.
+ */
+export function scrubError(message: string): string {
+  return message
+    .replace(/"[^"]*"/g, '"…"')
+    .replace(/\([^)]*\)/g, '(…)')
+    .replace(/Close: [^.]*\./g, 'Close: ….')
+    .replace(/Not on the board: [^.]*\./g, 'Not on the board: ….');
+}
+
+/**
  * A tool's arguments with the user's data taken out: text becomes its length,
  * lists their count, so labels and questions never reach the telemetry files.
  */

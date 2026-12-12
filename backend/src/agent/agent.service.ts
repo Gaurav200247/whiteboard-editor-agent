@@ -53,6 +53,7 @@ const MAX_TOOL_RESULT_CHARS = 4_000;
 const MAX_MEMORY_TURNS = 10;
 const MAX_MEMORY_ANSWER_CHARS = 2_000;
 const MAX_SELECTIONS = 50;
+const READ_CHUNK = 30;
 const ALIAS = /^el_[0-9a-f]{8}$/;
 
 const NO_ANSWER =
@@ -158,12 +159,6 @@ export class AgentService {
       },
     };
 
-    this.emit(run, AGENT_WS_EVENTS.RUN_STARTED, {
-      prompt,
-      startedAt: new Date(run.startedAt).toISOString(),
-      selections,
-    });
-
     const busy = [...this.activeRuns.values()].some(
       (r) => r.sessionId === sessionId,
     );
@@ -181,6 +176,11 @@ export class AgentService {
     }
 
     this.activeRuns.set(run.runId, run);
+    this.emit(run, AGENT_WS_EVENTS.RUN_STARTED, {
+      prompt,
+      startedAt: new Date(run.startedAt).toISOString(),
+      selections,
+    });
 
     try {
       // Chat memory comes from the browser, which keeps the conversation the user sees: the two can't drift apart.
@@ -537,7 +537,7 @@ export class AgentService {
     const callKey = `${name}:${JSON.stringify(args)}`;
     if (loop.resultsByCall.has(callKey)) {
       this.recordTool(run, loop, name, args, 'refused', { refusal: 'repeat' });
-      return 'You already made this exact call; its result is earlier in the conversation. Use it instead of calling again.';
+      return `You already made this exact call, so it was not run again. Its result, again:\n${loop.resultsByCall.get(callKey) ?? ''}`;
     }
 
     // A failed call won't succeed by repeating it, and a tool that keeps failing is a dead end.
@@ -719,9 +719,7 @@ export class AgentService {
     name: string,
     plan: WritePlan,
   ): Promise<WriteCheck> {
-    const read = (await this.silentTool(run, 'read_elements', {
-      ids: plan.targetIds,
-    })) as { elements?: ElementInfo[]; missing?: string[] } | null;
+    const read = await this.readTargets(run, plan.targetIds);
 
     const missing = read?.missing ?? [];
     if (missing.length) {
@@ -797,6 +795,23 @@ export class AgentService {
   // ═══════════════════════════════════════════════════════════════
   // TALKING TO THE BROWSER AND TELEMETRY
   // ═══════════════════════════════════════════════════════════════
+
+  /** The silent read behind a confirmation, in chunks: the browser reads at most 30 elements per call. */
+  private async readTargets(
+    run: RunState,
+    ids: string[],
+  ): Promise<{ elements: ElementInfo[]; missing: string[] }> {
+    const elements: ElementInfo[] = [];
+    const missing: string[] = [];
+    for (let i = 0; i < ids.length; i += READ_CHUNK) {
+      const part = (await this.silentTool(run, 'read_elements', {
+        ids: ids.slice(i, i + READ_CHUNK),
+      })) as { elements?: ElementInfo[]; missing?: string[] } | null;
+      elements.push(...(part?.elements ?? []));
+      missing.push(...(part?.missing ?? []));
+    }
+    return { elements, missing };
+  }
 
   private emit(run: RunState, event: AgentWsEvent, payload: object): void {
     run.seq += 1;

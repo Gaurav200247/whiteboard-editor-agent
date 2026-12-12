@@ -57,6 +57,28 @@ describe("updateElements", () => {
     );
   });
 
+  it("still applies the rest of a batch when one shape has no text to rename", () => {
+    const scene = [el({ id: "empty", type: "rectangle" }), ...labelled("auth", "Auth")];
+    const out = updateElements(ctx(scene), {
+      updates: [
+        { id: toAlias("empty"), label: "Cache" },
+        { id: toAlias("auth"), strokeColor: "#2f9e44" },
+      ],
+    });
+    expect(byId(out.elements, "auth").strokeColor).toBe("#2f9e44");
+    expect(out.changedIds).toEqual([toAlias("auth")]);
+    expect(out.summary.cannotLabel).toEqual([toAlias("empty")]);
+  });
+
+  it("recolours a shape even when its rename in the same update cannot be made", () => {
+    const scene = [el({ id: "empty", type: "rectangle" })];
+    const out = updateElements(ctx(scene), {
+      updates: [{ id: toAlias("empty"), label: "Cache", backgroundColor: "#ffec99" }],
+    });
+    expect(byId(out.elements, "empty").backgroundColor).toBe("#ffec99");
+    expect(out.summary.cannotLabel).toEqual([toAlias("empty")]);
+  });
+
   it("skips ids that are no longer on the board and still changes the rest", () => {
     const out = updateElements(ctx(), {
       updates: [
@@ -189,6 +211,33 @@ describe("moveIntoFrame", () => {
   it("refuses to put a frame inside a frame", () => {
     expect(() => moveIntoFrame(ctx(), { ids: ["Sprint retro"], frame: "Checkout service" }, { makeFrame })).toThrowError(
       /frame/i,
+    );
+  });
+
+  it("refuses a frame name that two frames share, listing both, instead of picking one", () => {
+    const scene = [
+      el({ id: "f1", type: "frame", name: "API", x: 0, y: 0, width: 400, height: 300 }),
+      el({ id: "f2", type: "frame", name: "API", x: 900, y: 0, width: 400, height: 300 }),
+      ...labelled("x", "X", { x: 2000, y: 2000 }),
+    ];
+    try {
+      moveIntoFrame(ctx(scene), { ids: ["X"], frame: "API" }, { makeFrame });
+      throw new Error("should have refused");
+    } catch (err) {
+      const message = (err as Error).message;
+      expect(message).toMatch(/ambiguous/);
+      expect(message).toContain(toAlias("f1"));
+      expect(message).toContain(toAlias("f2"));
+    }
+  });
+
+  it("refuses an id that is not a frame, rather than creating a frame titled with that id", () => {
+    const scene = [...labelled("x", "X", { x: 2000, y: 2000 }), ...labelled("box", "Box")];
+    expect(() => moveIntoFrame(ctx(scene), { ids: ["X"], frame: toAlias("box") }, { makeFrame })).toThrowError(
+      /not a frame/,
+    );
+    expect(() => moveIntoFrame(ctx(scene), { ids: ["X"], frame: toAlias("gone") }, { makeFrame })).toThrowError(
+      /not a frame/,
     );
   });
 });

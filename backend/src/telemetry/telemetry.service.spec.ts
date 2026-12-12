@@ -51,6 +51,34 @@ describe('TelemetryService', () => {
     expect(text).toContain('"len":6');
   });
 
+  it('never writes labels that appear inside error messages', async () => {
+    const { svc, dir } = make();
+    const errors = [
+      '"API" is ambiguous: el_1a2b3c4d (API, frame Payments), el_5e6f7a8b (API)',
+      'No element "Auth svc". Close: Auth Service, Auth DB.',
+      'Not on the board: Secret Box, el_1a2b3c4d. Look the elements up again.',
+      'No arrow between "Auth" and "Billing DB".',
+    ];
+    for (const error of errors)
+      svc.recordToolCall({ ...call('failed'), error });
+    await flush();
+    const text = readFileSync(join(dir, 'tool-calls.jsonl'), 'utf8');
+    for (const secret of [
+      'Payments',
+      'Auth svc',
+      'Auth Service',
+      'Auth DB',
+      'Secret Box',
+      'Billing DB',
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+    const summary = JSON.stringify(await svc.toolSummary());
+    expect(summary).not.toContain('Payments');
+    expect(summary).not.toContain('Secret Box');
+    expect(text).toContain('el_1a2b3c4d');
+  });
+
   it('writes nothing when disabled', async () => {
     const { svc, dir } = make(false);
     svc.recordToolCall(call('ok'));

@@ -8,6 +8,7 @@ import { runBoardTool } from "../../whiteboard/tools/board-tools";
 import { setCurrentRunId } from "../../whiteboard/tools/board-tools/run-context";
 import { buildSceneIndex, resolveElement } from "../../whiteboard/tools/utils";
 import { getSocket } from "./socket";
+import { isForeignRun, isRejection } from "./run-events";
 import { persistAgentState } from "./persist";
 import { toolActivity, toolDetail, toolLabel } from "./tool-labels";
 import { toolView, type ToolView } from "./tool-views";
@@ -60,16 +61,19 @@ interface StartedPayload {
   selections?: RunSelection[];
 }
 interface ThinkingPayload {
+  runId?: string;
   agent?: string;
   iteration: number;
   text: string;
 }
 interface RoutePayload {
+  runId?: string;
   route: string;
   agents: string[];
   fallback: boolean;
 }
 interface TaskStartedPayload {
+  runId?: string;
   taskId: string;
   agent?: string;
   iteration: number;
@@ -80,6 +84,7 @@ interface TaskStartedPayload {
   description: string;
 }
 interface TaskCompletedPayload {
+  runId?: string;
   taskId: string;
   success: boolean;
   durationMs: number;
@@ -93,6 +98,7 @@ interface ResultPayload {
   status: "completed" | "failed" | "cancelled";
   finalAnswer: string | null;
   exhausted?: boolean;
+  errorCode?: string;
   metrics: { iterations: number; llmCalls: number; toolCalls: number; totalTokens: number; durationMs: number; elementsChanged: number };
   error?: string;
 }
@@ -163,6 +169,12 @@ function focus(kind: "read" | "write" | "error" | "done", ids: string[], label: 
 }
 const unfocus = () => dispatch(focusSet(null));
 
+/** Whether an event belongs to a run other than the one on screen (see isForeignRun). */
+function foreign(p: { runId?: string }): boolean {
+  const { runId, status } = store.getState().agent;
+  return isForeignRun(runId, status, p.runId);
+}
+
 function elapsedLabel(): string {
   const { startedAt } = store.getState().agent;
   return startedAt ? ((Date.now() - startedAt) / 1000).toFixed(1) + "s" : "0.0s";
@@ -180,6 +192,7 @@ function onStarted(p: StartedPayload) {
 }
 
 function onThinking(p: ThinkingPayload) {
+  if (foreign(p)) return;
   // Empty text is the backend's "deciding" ping: a status, not reasoning worth keeping.
   if (!p.text.trim()) {
     dispatch(bubbleSet({ mode: "thinking", title: "Thinking" }));
@@ -191,6 +204,7 @@ function onThinking(p: ThinkingPayload) {
 }
 
 function onTaskStarted(p: TaskStartedPayload) {
+  if (foreign(p)) return;
   const task: Task = {
     id: p.taskId,
     agent: p.agent ?? "analyst",
@@ -219,6 +233,7 @@ function onTaskStarted(p: TaskStartedPayload) {
 }
 
 function onTaskCompleted(p: TaskCompletedPayload) {
+  if (foreign(p)) return;
   const result = p.success ? (p.resultSummary ?? "done") : (p.error ?? "failed");
   const view = viewsByTaskId.get(p.taskId) ?? null;
   viewsByTaskId.delete(p.taskId);
@@ -257,6 +272,13 @@ function footerFor(p: ResultPayload): string {
 }
 
 function onResult(p: ResultPayload) {
+  const current = store.getState().agent;
+  // A run the backend turned away never started: it must not end the one on screen, and the question needs a Retry.
+  if (isRejection(p) && p.runId !== current.runId) {
+    if (current.pending?.status === "sending") dispatch(sendFailed(current.pending.id));
+    return;
+  }
+  if (foreign(p)) return;
   setCurrentRunId(undefined);
   // The run is over: a confirmation still showing belongs to nothing now.
   dispatch(confirmationCleared());
@@ -360,6 +382,7 @@ export function initEngine(): void {
 
   socket.on("agent.run.started", onStarted);
   socket.on("agent.run.route", (p: RoutePayload) => {
+    if (foreign(p)) return;
     dispatch(routeSet({ route: p.route, agents: p.agents, fallback: p.fallback }));
   });
   socket.on("agent.run.thinking", onThinking);

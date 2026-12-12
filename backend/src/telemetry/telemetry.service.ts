@@ -4,7 +4,7 @@ import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AppConfigService } from '../config';
 import { asText, toErrorMessage } from '../shared';
-import { redactArgs } from './redact';
+import { redactArgs, scrubError } from './redact';
 
 export const TELEMETRY_DIR = 'TELEMETRY_DIR';
 
@@ -122,7 +122,9 @@ export class TelemetryService {
       ts: new Date().toISOString(),
       ...record,
       args: redactArgs(record.tool, record.args),
-      error: record.error?.slice(0, MAX_ERROR_CHARS),
+      error: record.error
+        ? scrubError(record.error).slice(0, MAX_ERROR_CHARS)
+        : undefined,
     });
   }
 

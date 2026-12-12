@@ -104,7 +104,7 @@ interface PendingToolCall {
  * events out, and tool calls the browser runs and answers. Events are
  * addressed by session, not socket, because socket ids change on reconnect.
  */
-@WebSocketGateway({ cors: '*' })
+@WebSocketGateway()
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class SocketService implements OnGatewayDisconnect {
   private readonly logger = new Logger(SocketService.name);
@@ -151,7 +151,7 @@ export class SocketService implements OnGatewayDisconnect {
     @MessageBody() data: RunAgentDto,
     @ConnectedSocket() socket: Socket,
   ): void {
-    this.logger.log(`agent.run: "${data.prompt.slice(0, 80)}"`);
+    this.logger.log(`agent.run: ${data.prompt.length} chars`);
     // Not awaited: the run reports through its own events, and run() never throws.
     void this.agent.run({
       sessionId: this.resolveSessionId(socket),
@@ -175,7 +175,12 @@ export class SocketService implements OnGatewayDisconnect {
 
   /** An Undo of a run's changes, recorded as telemetry. */
   @SubscribeMessage(AGENT_WS_EVENTS.FEEDBACK)
-  handleFeedback(@MessageBody() data: FeedbackDto): void {
+  handleFeedback(
+    @MessageBody() data: FeedbackDto,
+    @ConnectedSocket() socket: Socket,
+  ): void {
+    // Only a tab that registered a session can report on a run.
+    if (!this.sessionsBySocketId.has(socket.id)) return;
     this.telemetry.recordFeedback(data.runId, data.action);
   }
 

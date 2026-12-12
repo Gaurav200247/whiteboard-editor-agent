@@ -27,9 +27,26 @@ function union(rects: Bounds[]): Bounds {
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
+/**
+ * The frame a reference names: an alias must be a live frame, a name must match
+ * one frame exactly, and a name nothing matches means a new frame. Two frames
+ * with the same name is an error, so elements never go to the wrong one.
+ */
 function findFrame(index: SceneIndex, ref: string) {
-  const key = normalizeText(ref);
-  return index.frames.find((f) => f.alias === ref.trim() || normalizeText(f.label) === key) ?? null;
+  const wanted = ref.trim();
+  if (/^el_[0-9a-f]{8}$/.test(wanted)) {
+    const hit = index.byAlias.get(wanted);
+    if (!hit || hit.type !== "frame") throw new Error(`"${wanted}" is not a frame on the board.`);
+    return hit;
+  }
+  const key = normalizeText(wanted);
+  const matches = index.frames.filter((f) => normalizeText(f.label) === key);
+  if (matches.length > 1) {
+    throw new Error(
+      `"${wanted}" is ambiguous: ${matches.map((f) => `${f.alias} (frame ${f.label})`).join(", ")}. Use an id.`,
+    );
+  }
+  return matches[0] ?? null;
 }
 
 /** How far to shift a group so it sits inside a frame: not at all when it already does. */
