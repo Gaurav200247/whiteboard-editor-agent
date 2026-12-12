@@ -3,6 +3,7 @@ import { connectTool } from "./diagram/connect.tools";
 import { addImageTool } from "./media/add-image.tools";
 import { createDiagramTool } from "./diagram/create-diagram.tools";
 import { createSequenceDiagramTool } from "./diagram/create-sequence.tools";
+import { createWireframeTool } from "./wireframe/create-wireframe.tools";
 import { deleteElementsTool } from "./editing/delete-elements.tools";
 import { disconnectTool } from "./editing/disconnect.tools";
 import { moveIntoFrameTool } from "./editing/move-into-frame.tools";
@@ -24,6 +25,7 @@ export const BOARD_TOOLS: Record<string, ToolHandler> = {
   get_selection: getSelectionTool,
   create_diagram: createDiagramTool,
   create_sequence_diagram: createSequenceDiagramTool,
+  create_wireframe: createWireframeTool,
   add_image: addImageTool,
   connect: connectTool,
   update_elements: updateElementsTool,

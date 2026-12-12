@@ -1,4 +1,7 @@
 const KEEP_STRINGS = new Set([
+  'device',
+  'variant',
+  'left',
   'size',
   'direction',
   'shape',

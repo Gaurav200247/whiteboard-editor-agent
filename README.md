@@ -47,3 +47,7 @@ Images come from a provider the server calls, so the key never reaches the brows
 | `klipy` / `giphy` | Real search; also set `GIF_API_KEY`. |
 
 Tenor is not supported: Google stopped issuing new Tenor API keys in January 2026. Excalidraw shows a GIF as a still frame (it does not animate), so Giphy results use the still image. The Klipy response mapping follows third-party documentation and is unverified against a live key.
+
+## UI wireframes
+
+Ask for an app screen or web page ("a mobile login screen with email, password and a sign in button") and the agent draws a low-fidelity wireframe: a phone, tablet or browser window with a header, a bottom nav bar and the components in between (text, inputs, buttons, images, lists, tabs, cards, toggles, checkboxes, avatars, dividers, and rows of up to four side by side). The agent only describes the components; the app does all layout. Each screen is its own request; use a diagram for the flow between screens.

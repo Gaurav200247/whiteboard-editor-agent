@@ -12,6 +12,7 @@ describe("board tool registry", () => {
       "get_selection",
       "create_diagram",
       "create_sequence_diagram",
+      "create_wireframe",
       "add_image",
       "connect",
       "update_elements",

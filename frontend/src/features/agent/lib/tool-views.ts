@@ -97,6 +97,7 @@ const VIEWS: Record<string, (r: Obj, args: Obj) => ToolView> = {
       chips: chipsOf(created.map((c) => str(c.label))),
     };
   },
+  create_wireframe: (r) => ({ summary: `Drew a ${str(r.device) || "phone"} wireframe: ${plural(num(r.components), "component")}` }),
   add_image: (r) => ({ summary: "Added a picture", chips: chipsOf(arr(r.created).map((c) => str(c.label))) }),
   connect: () => ({ summary: "Connected two elements" }),
   update_elements: (r) => {

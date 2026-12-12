@@ -412,6 +412,106 @@ export const DISCONNECT = tool(
   ['from', 'to'],
 );
 
+export const DEVICES = ['phone', 'tablet', 'browser'] as const;
+const WF_MAX = 30;
+const WF_ROW_MAX = 4;
+const WF_TYPES = [
+  'header',
+  'text',
+  'input',
+  'button',
+  'image',
+  'list',
+  'tabs',
+  'nav',
+  'card',
+  'toggle',
+  'checkbox',
+  'avatar',
+  'divider',
+  'row',
+] as const;
+/** The fields each component type uses; anything else the model sends is dropped. */
+const WF_FIELDS: Record<string, readonly string[]> = {
+  header: ['text', 'left', 'right'],
+  text: ['text', 'style'],
+  input: ['label', 'placeholder'],
+  button: ['label', 'variant'],
+  image: ['label', 'height'],
+  list: ['items'],
+  tabs: ['items', 'active'],
+  nav: ['items', 'active'],
+  card: ['title', 'text'],
+  toggle: ['label', 'on'],
+  checkbox: ['label', 'checked'],
+  avatar: ['label'],
+  divider: [],
+  row: ['children'],
+};
+/** The one field a component cannot do without. */
+const WF_REQUIRED: Record<string, string> = {
+  header: 'text',
+  text: 'text',
+  input: 'label',
+  button: 'label',
+  list: 'items',
+  tabs: 'items',
+  nav: 'items',
+  card: 'title',
+  toggle: 'label',
+  checkbox: 'label',
+  row: 'children',
+};
+const WF_ENUMS: Record<string, readonly string[]> = {
+  variant: ['primary', 'secondary'],
+  style: ['heading', 'body', 'muted'],
+  left: ['back', 'menu', 'close'],
+  height: ['small', 'medium', 'large'],
+};
+
+export const CREATE_WIREFRAME = tool(
+  'create_wireframe',
+  `Draw a low-fidelity UI wireframe of one screen: a phone, tablet or browser window with the components listed top to bottom. Use it for app screens, web pages and layouts (login, dashboard, settings, checkout), not for flowcharts. Describe components only; the app does all layout. Up to ${WF_MAX} components.`,
+  {
+    device: {
+      type: 'string',
+      enum: [...DEVICES],
+      description: 'Default phone.',
+    },
+    title: {
+      type: 'string',
+      description: 'Screen name, shown on a frame around the wireframe.',
+    },
+    components: {
+      type: 'array',
+      description: `Top to bottom. Types: header (text, left back|menu|close, right: a short action), text (text, style heading|body|muted), input (label, placeholder), button (label, variant primary|secondary), image (label, height small|medium|large), list (items), tabs (items, active index), nav (items, active index: bottom bar), card (title, text), toggle (label, on), checkbox (label, checked), avatar (label), divider, row (children: up to ${WF_ROW_MAX} simple components side by side). A header must come first and a nav last.`,
+      items: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', enum: [...WF_TYPES] },
+          text: { type: 'string' },
+          label: { type: 'string' },
+          title: { type: 'string' },
+          placeholder: { type: 'string' },
+          variant: { type: 'string', enum: WF_ENUMS.variant },
+          style: { type: 'string', enum: WF_ENUMS.style },
+          left: { type: 'string', enum: WF_ENUMS.left },
+          right: { type: 'string' },
+          height: { type: 'string', enum: WF_ENUMS.height },
+          items: { type: 'array', items: { type: 'string' } },
+          active: { type: 'number' },
+          on: { type: 'boolean' },
+          checked: { type: 'boolean' },
+          children: { type: 'array', items: { type: 'object' } },
+        },
+        required: ['type'],
+      },
+    },
+    near: { ...REF, description: 'Place the wireframe beside this element.' },
+  },
+  ['components'],
+);
+
 export const IMAGE_SIZES = ['small', 'medium', 'large'] as const;
 
 export const ADD_IMAGE = tool(
@@ -445,6 +545,7 @@ export const DELETE_ELEMENTS = tool(
 );
 
 export const WRITE_TOOLS = new Set([
+  'create_wireframe',
   'add_image',
   'create_diagram',
   'create_sequence_diagram',
@@ -508,6 +609,8 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
       return planSequence(args);
     case 'add_image':
       return planImage(args);
+    case 'create_wireframe':
+      return planWireframe(args);
     case 'connect':
     case 'disconnect': {
       const from = str(args.from);
@@ -654,6 +757,115 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
       },
       targetIds: [],
       description: `Draw a diagram (${plural(cleanNodes.length, 'shape')}, ${plural(cleanEdges.length, 'connection')})`,
+    },
+  };
+}
+
+type Cleaned =
+  { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
+
+function cleanComponent(raw: unknown, inRow: boolean): Cleaned {
+  const c = (raw && typeof raw === 'object' ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const type = c.type;
+  if (!oneOf(WF_TYPES, type))
+    return {
+      ok: false,
+      error: `Unknown component "${asText(type)}". Use ${WF_TYPES.join(', ')}.`,
+    };
+  if (inRow && ['row', 'header', 'nav'].includes(type))
+    return {
+      ok: false,
+      error: `A row can only hold simple components, not a ${type}.`,
+    };
+  const out: Record<string, unknown> = { type };
+  for (const field of WF_FIELDS[type]) {
+    const v = c[field];
+    if (v === undefined || v === null) continue;
+    if (field === 'items') {
+      const list = Array.isArray(v) ? v.map(str) : [];
+      const items = list.filter((s): s is string => s !== null).slice(0, 8);
+      if (items.length) out.items = items;
+    } else if (field === 'children') {
+      const list = Array.isArray(v) ? v : [];
+      if (list.length > WF_ROW_MAX)
+        return {
+          ok: false,
+          error: `A row can hold at most ${WF_ROW_MAX} components.`,
+        };
+      const kids: unknown[] = [];
+      for (const k of list) {
+        const cleaned = cleanComponent(k, true);
+        if (!cleaned.ok) return cleaned;
+        kids.push(cleaned.value);
+      }
+      if (kids.length) out.children = kids;
+    } else if (field === 'active') {
+      if (typeof v === 'number' && Number.isInteger(v) && v >= 0)
+        out.active = v;
+    } else if (field === 'on' || field === 'checked') {
+      if (typeof v === 'boolean') out[field] = v;
+    } else if (field in WF_ENUMS) {
+      if (!oneOf(WF_ENUMS[field], v))
+        return {
+          ok: false,
+          error: `Unknown ${field} "${asText(v)}" on a ${type}. Use ${WF_ENUMS[field].join(', ')}.`,
+        };
+      out[field] = v;
+    } else if (str(v)) {
+      out[field] = str(v);
+    }
+  }
+  const need = WF_REQUIRED[type];
+  if (need && out[need] === undefined)
+    return {
+      ok: false,
+      error: `A ${type} needs ${need === 'items' ? 'items' : need === 'children' ? 'children' : `a ${need}`}.`,
+    };
+  if (
+    typeof out.active === 'number' &&
+    Array.isArray(out.items) &&
+    out.active >= out.items.length
+  )
+    delete out.active;
+  return { ok: true, value: out };
+}
+
+function planWireframe(args: Record<string, unknown>): PlanResult {
+  const device = args.device ?? 'phone';
+  if (!oneOf(DEVICES, device))
+    return refuse(
+      `Unknown device "${asText(device)}". Use ${DEVICES.join(', ')}.`,
+    );
+  const list = Array.isArray(args.components) ? args.components : [];
+  if (list.length < 1) return refuse('Give at least 1 component.');
+  if (list.length > WF_MAX)
+    return refuse(`A wireframe can have at most ${WF_MAX} components.`);
+
+  const components: Array<Record<string, unknown>> = [];
+  for (const [i, raw] of list.entries()) {
+    const cleaned = cleanComponent(raw, false);
+    if (!cleaned.ok) return refuse(cleaned.error);
+    if (cleaned.value.type === 'header' && i !== 0)
+      return refuse('The header must be the first component.');
+    if (cleaned.value.type === 'nav' && i !== list.length - 1)
+      return refuse('The nav bar must be the last component.');
+    components.push(cleaned.value);
+  }
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'create_wireframe',
+      browserArgs: {
+        device,
+        components,
+        ...(str(args.title) ? { title: str(args.title) } : {}),
+        ...(str(args.near) ? { near: str(args.near) } : {}),
+      },
+      targetIds: [],
+      description: `Draw a ${device} wireframe (${plural(components.length, 'component')})`,
     },
   };
 }

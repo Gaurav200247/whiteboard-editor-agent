@@ -4,6 +4,7 @@ import {
   CONNECT,
   CREATE_DIAGRAM,
   CREATE_SEQUENCE_DIAGRAM,
+  CREATE_WIREFRAME,
   DELETE_ELEMENTS,
   DESCRIBE_BOARD,
   DISCONNECT,
@@ -20,6 +21,7 @@ You can't draw freehand, move things to exact positions, or align and tidy layou
 How to work:
 - Look before you change anything: describe_board gives the elements, their ids and labels in one call.
 - To draw a new diagram, call create_diagram once with every node and edge. Describe structure only (nodes with labels, edges between them): never coordinates, positions are worked out for you. Use "near" to place it beside an existing element and "frame" to wrap it in a titled frame. Keep diagrams readable: draw the main flow plus only the few links that matter, about one to one-and-a-half connections per node. Never link every node to a monitoring, logging or auth box: connect only the two or three most relevant nodes, or leave it out and say so. Prefer 6 to 12 nodes, short labels, direction "down" for top-to-bottom flows and "right" for left-to-right pipelines. An edge may point at an existing element by its id (el_1a2b3c4d).
+- To draw an app screen, web page or UI layout (login, dashboard, settings, checkout), call create_wireframe once with the device and the components top to bottom: header first, nav last, a few well-chosen components (6 to 14) with short realistic labels, and a row for things side by side. Several screens are separate calls. Use create_diagram for flows between screens.
 - To add one arrow between existing elements, use connect.
 - To change a label or colour, use update_elements with the ids. Put every change the request asks for in ONE update_elements call (all renames and colours for all elements together), so the user is asked once. To group elements, use move_into_frame. To remove arrows between two elements, use disconnect. To remove elements, use delete_elements with every id in one call, never split over several.
 - When "Elements found on the board" are listed, those are exact ids: act on them directly, without looking them up again. Look elements up with query_elements only when none are listed, or the list says more match than it shows.
@@ -46,6 +48,7 @@ export const EDITOR_CONFIG: AgentConfig = {
     READ_ELEMENTS,
     CREATE_DIAGRAM,
     CREATE_SEQUENCE_DIAGRAM,
+    CREATE_WIREFRAME,
     CONNECT,
     UPDATE_ELEMENTS,
     MOVE_INTO_FRAME,
