@@ -102,7 +102,7 @@ Guards (identical rules):
 
 **Loop per agent:** thinking ping → Mercury call with the agent's tools → no tool calls = final text; else run each tool call, always answering every `tool_call` with a `tool` message. Iterations exhausted → one tool-less call (`exhausted: true`). Tool results truncated to 4,000 chars; past ~120k chars of context older tool results are elided (last 6 kept).
 
-**`runTool` guards:** tool must be in the agent's config; identical repeat call refused; identical retry of a failed call refused; a tool failing 3 times in a loop is switched off; failures return `Error: …` text to the model.
+**`runTool` guards:** tool must be in the agent's config; identical repeat call refused; identical retry of a failed call refused; a tool failing 2 times in a loop is switched off; failures return `Error: …` text to the model.
 
 **Messages per step:** system prompt → browser-sent history (≤10 turns, answers cut to 2,000 chars) → question + attached elements ("(Elements I selected for context: el_ab12 "Auth Service", …)") + earlier step reports ("Done so far in this request") + for the editor, the analyst's found elements ("Elements found on the board…", last 5 lookups, with a warning when a result was cut short).
 
@@ -180,7 +180,7 @@ Same event names as the spreadsheet harness (`types/agent.events.ts`); every `ag
 
 `lib/engine.ts` is the only module that knows event names. It maps every event to `agent.slice` actions, runs `tool-call`s through the board tool registry against the live Excalidraw API, emits `tool-result`, builds rich result views (`tool-views.ts`) from the full browser-side result and attaches them when `task.completed` arrives. Exposes `startRun`, `stopRun`, `newChat`, `answerConfirmation`, `undoRun`.
 
-**Undo:** before the first write of a run the engine snapshots `getSceneElements()`; Undo restores it with `updateScene` and sends `agent.feedback`.
+**Undo:** before each write the engine records the prior version of every element that write touches (first record per id wins for the run). Undo restores those versions, marks elements the run created as deleted, leaves every other element (including edits the user made after the run) untouched, and sends `agent.feedback`.
 
 **Persistence:** chat history + in-progress run in localStorage (same as spreadsheet); board in IndexedDB (debounced 500 ms on change). Reload during a run reconciles via `agent.run.active`.
 
