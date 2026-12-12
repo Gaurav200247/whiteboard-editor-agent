@@ -110,7 +110,7 @@ interface ToolCallPayload {
 }
 
 const DIAGRAM_TOOLS = new Set(["create_diagram", "create_sequence_diagram"]);
-const WRITE_TOOLS = new Set(["create_diagram", "create_sequence_diagram", "connect", "update_elements", "move_into_frame", "disconnect", "delete_elements"]);
+const WRITE_TOOLS = new Set(["add_image", "create_diagram", "create_sequence_diagram", "connect", "update_elements", "move_into_frame", "disconnect", "delete_elements"]);
 
 // Matches the backend's limits on the history it accepts with a question.
 const MAX_SENT_TURNS = 10;
@@ -266,6 +266,8 @@ function onTaskCompleted(p: TaskCompletedPayload) {
     // A new design is shown whole, so nobody has to zoom out or scroll to see it.
     const board = maybeBoardApi();
     if (board && task && DIAGRAM_TOOLS.has(task.tool)) fitToElements(board, changed, { animate: true });
+    // A picture is shown with the rest of what this run drew, so it never lands unseen beside a design.
+    else if (board && task?.tool === "add_image") fitToElements(board, lastChangedIds, { animate: true });
   }
   if (p.elementsChanged) dispatch(elementsChanged({ ids: p.changedElementIds ?? [], count: p.elementsChanged }));
 }
@@ -486,7 +488,7 @@ function sendQuestion(prompt: string, selections: RunSelection[]): void {
     dispatch(sendFailed(id));
     return;
   }
-  socket.emit("agent.run", { prompt, selections, history: recentTurns() });
+  socket.emit("agent.run", { prompt, selections, history: recentTurns(), images: store.getState().ui.imagesEnabled });
   setTimeout(() => {
     const pending = store.getState().agent.pending;
     if (pending?.id === id && pending.status === "sending") dispatch(sendFailed(id));

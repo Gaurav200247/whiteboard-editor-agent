@@ -15,6 +15,21 @@ describe("toAlias", () => {
   });
 });
 
+describe("buildSceneIndex pictures", () => {
+  it("hides icons but lists a picture, labelled with its title, as an image", () => {
+    const index = buildSceneIndex([
+      el({ id: "icon", type: "image", customData: { kind: "icon" } }),
+      el({ id: "pic", type: "image", customData: { kind: "picture", title: "happy" } }),
+    ]);
+    expect(index.items.map((i) => i.rawId)).toEqual(["pic"]);
+    expect(index.items[0]).toMatchObject({ type: "image", label: "happy" });
+  });
+
+  it("treats an image with no tag as an icon: older boards stay tidy", () => {
+    expect(buildSceneIndex([el({ id: "old", type: "image" })]).items).toEqual([]);
+  });
+});
+
 describe("buildSceneIndex", () => {
   const index = buildSceneIndex(checkoutScene());
 

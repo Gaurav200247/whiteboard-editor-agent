@@ -45,6 +45,8 @@ import {
   Sparkles,
   Square,
   Sun,
+  ImageOff,
+  ImagePlay,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -82,6 +84,8 @@ export const LogoIcon = (props: IconProps) => (
   </svg>
 );
 export const SunIcon = at(Sun);
+export const ImagesOnIcon = at(ImagePlay);
+export const ImagesOffIcon = at(ImageOff);
 export const MoonIcon = at(Moon);
 export const PanelCollapsedIcon = at(PanelLeftClose);
 export const PanelDockedIcon = at(PanelLeftOpen);

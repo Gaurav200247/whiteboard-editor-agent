@@ -10,6 +10,7 @@ export type ItemType =
   | "frame"
   | "arrow"
   | "line"
+  | "image"
   | "other";
 
 /** One thing on the board as the agent sees it: a short id, a label and where it sits. */
@@ -54,7 +55,7 @@ interface Loose {
   endBinding?: { elementId: string } | null;
   backgroundColor?: string;
   strokeColor?: string;
-  customData?: { kind?: string };
+  customData?: { kind?: string; title?: string };
 }
 
 const ALIAS_PATTERN = /^el_[0-9a-f]{8}$/;
@@ -92,6 +93,7 @@ function itemType(e: Loose): ItemType {
     case "text":
     case "arrow":
     case "line":
+    case "image":
       return e.type;
     case "frame":
     case "magicframe":
@@ -127,8 +129,8 @@ export function buildSceneIndex(
   const taken = new Set<string>();
 
   for (const e of live) {
-    // An icon is decoration on its card, not an element the agent works with.
-    if (e.type === "image") continue;
+    // An icon is decoration on its card, not an element the agent works with. Only a picture the agent added is one.
+    if (e.type === "image" && e.customData?.kind !== "picture") continue;
     // Text inside a shape or on an arrow is the label of that element, not an element of its own.
     if (e.type === "text" && e.containerId && present.has(e.containerId)) {
       continue;
@@ -142,7 +144,9 @@ export function buildSceneIndex(
         ? (frameNames.get(e.id) ?? "")
         : type === "text"
           ? clean(e.originalText ?? e.text)
-          : (textByContainer.get(e.id) ?? "");
+          : type === "image"
+            ? clean(e.customData?.title)
+            : (textByContainer.get(e.id) ?? "");
     const background = e.backgroundColor ?? "transparent";
     const item: BoardItem = {
       alias,

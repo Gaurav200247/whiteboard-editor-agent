@@ -54,6 +54,10 @@ describe("a node with an icon", () => {
     expect((image.customData as { agentRunId: string }).agentRunId).toBe("run-1");
   });
 
+  it("marks the image as an icon, so the agent leaves it to its card", () => {
+    expect((image.customData as { kind: string }).kind).toBe("icon");
+  });
+
   it("hands back the image file for the board to store", () => {
     expect(built.files).toHaveLength(1);
     expect(built.files[0].id).toBe(image.fileId);

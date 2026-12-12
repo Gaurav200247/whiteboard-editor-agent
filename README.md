@@ -33,3 +33,17 @@ Open http://localhost:5174. The board starts with a small demo (a checkout archi
 cd backend  && npx tsc --noEmit -p tsconfig.json && npm test && npm run build
 cd frontend && npx tsc -b --force && npx eslint . && npm test && npm run build
 ```
+
+## Pictures in designs
+
+Ask the agent for an emotion or reaction ("add a happy picture next to the confirmation step") and it can place an image on the board. A **Pictures** button in the header turns this on or off (remembered per browser); when off, the agent is told it cannot add pictures.
+
+Images come from a provider the server calls, so the key never reaches the browser. Set in `backend/.env`:
+
+| `GIF_PROVIDER` | Meaning |
+|---|---|
+| `none` (default) | Pictures unavailable; the header button is disabled. |
+| `stub` | Small locally drawn faces, no key or network. For development. |
+| `klipy` / `giphy` | Real search; also set `GIF_API_KEY`. |
+
+Tenor is not supported: Google stopped issuing new Tenor API keys in January 2026. Excalidraw shows a GIF as a still frame (it does not animate), so Giphy results use the still image. The Klipy response mapping follows third-party documentation and is unverified against a live key.

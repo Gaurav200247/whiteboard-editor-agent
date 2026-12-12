@@ -5,6 +5,8 @@ export type LedgerMode = "open" | "collapsed";
 interface UiState {
   dark: boolean;
   ledgerMode: LedgerMode;
+  /** Whether the agent may add pictures (emotions, reactions) to designs. */
+  imagesEnabled: boolean;
 }
 
 function getInitialDark(): boolean {
@@ -27,6 +29,14 @@ function getInitialLedgerMode(): LedgerMode {
   return window.matchMedia?.("(max-width: 767px)").matches ? "collapsed" : "open";
 }
 
+function getInitialImages(): boolean {
+  try {
+    return localStorage.getItem("imagesEnabled") !== "false";
+  } catch {
+    return true;
+  }
+}
+
 function remember(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -37,7 +47,7 @@ function remember(key: string, value: string) {
 
 const uiSlice = createSlice({
   name: "ui",
-  initialState: { dark: getInitialDark(), ledgerMode: getInitialLedgerMode() } as UiState,
+  initialState: { dark: getInitialDark(), ledgerMode: getInitialLedgerMode(), imagesEnabled: getInitialImages() } as UiState,
   reducers: {
     toggleDark(state) {
       state.dark = !state.dark;
@@ -48,6 +58,10 @@ const uiSlice = createSlice({
       state.ledgerMode = action.payload;
       remember("ledgerMode", state.ledgerMode);
     },
+    toggleImages(state) {
+      state.imagesEnabled = !state.imagesEnabled;
+      remember("imagesEnabled", String(state.imagesEnabled));
+    },
     toggleLedgerMode(state) {
       state.ledgerMode = state.ledgerMode === "open" ? "collapsed" : "open";
       remember("ledgerMode", state.ledgerMode);
@@ -55,6 +69,6 @@ const uiSlice = createSlice({
   },
 });
 
-export const { toggleDark, setLedgerMode, toggleLedgerMode } = uiSlice.actions;
+export const { toggleDark, setLedgerMode, toggleLedgerMode, toggleImages } = uiSlice.actions;
 
 export default uiSlice.reducer;

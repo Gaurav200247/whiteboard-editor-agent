@@ -3,7 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button, Tooltip } from "@heroui/react";
 import { restoreElements } from "@excalidraw/excalidraw";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
-import { toggleDark, toggleLedgerMode } from "../../settings/store/ui.slice";
+import { toggleDark, toggleImages, toggleLedgerMode } from "../../settings/store/ui.slice";
+import { useImagesAvailable } from "../../settings/hooks/useImagesAvailable";
 import { nameSet, saveStateSet } from "../../whiteboard/store/board.slice";
 import type { SaveState } from "../../whiteboard/store/board.slice";
 import { maybeBoardApi } from "../../whiteboard/lib/board-api";
@@ -13,6 +14,8 @@ import {
   CheckIcon,
   EditIcon,
   ExportIcon,
+  ImagesOffIcon,
+  ImagesOnIcon,
   ImportIcon,
   MoonIcon,
   HighlighterIcon,
@@ -106,6 +109,14 @@ export default function TopAppBar() {
   const boardName = useAppSelector((s) => s.board.name);
   const saveState = useAppSelector((s) => s.board.saveState);
   const ledgerMode = useAppSelector((s) => s.ui.ledgerMode);
+  const imagesEnabled = useAppSelector((s) => s.ui.imagesEnabled);
+  const imagesAvailable = useImagesAvailable();
+  const imagesOn = imagesEnabled && imagesAvailable;
+  const imagesLabel = !imagesAvailable
+    ? "Pictures unavailable: set GIF_PROVIDER on the server"
+    : imagesEnabled
+      ? "Pictures on: the agent may add images. Click to turn off"
+      : "Pictures off. Click to let the agent add images";
   const runStatus = useAppSelector((s) => s.agent.status);
   const reduceMotion = useReducedMotion();
   const [unreadFlag, setUnread] = useState(false);
@@ -301,6 +312,25 @@ export default function TopAppBar() {
         <IconAction label="Export this board" onPress={exportBoard}>
           <ExportIcon className="w-4 h-4" />
         </IconAction>
+        <Tooltip.Root>
+          <Tooltip.Trigger>
+            <Button
+              isIconOnly
+              variant="ghost"
+              size="sm"
+              aria-label={imagesLabel}
+              aria-pressed={imagesOn}
+              aria-disabled={!imagesAvailable}
+              className={`pointer-coarse:h-11! pointer-coarse:w-11! ${imagesOn ? "text-accent" : "text-default-500 hover:text-foreground"} ${imagesAvailable ? "" : "opacity-50"}`}
+              onPress={() => imagesAvailable && dispatch(toggleImages())}
+            >
+              {imagesOn ? <ImagesOnIcon className="w-4 h-4" /> : <ImagesOffIcon className="w-4 h-4" />}
+            </Button>
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="bottom" arrowBoundaryOffset={0}>
+            {imagesLabel}
+          </Tooltip.Content>
+        </Tooltip.Root>
         <IconAction label={dark ? "Light mode" : "Dark mode"} onPress={() => dispatch(toggleDark())}>
           {dark ? <SunIcon className="w-4 h-4" /> : <MoonIcon className="w-4 h-4" />}
         </IconAction>

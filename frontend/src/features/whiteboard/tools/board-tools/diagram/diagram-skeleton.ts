@@ -126,7 +126,7 @@ export function buildDiagramSkeleton(p: {
         width: ICON_SIZE,
         height: ICON_SIZE,
         ...group,
-        customData: tag,
+        customData: { ...tag, kind: "icon" },
       } as unknown as ExcalidrawElementSkeleton);
     }
   }
