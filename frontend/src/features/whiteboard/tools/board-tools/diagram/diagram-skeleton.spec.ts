@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import { checkoutBoard } from "../../utils/fixtures";
+import { buildSceneIndex, toAlias } from "../../utils";
+import { rectsOverlap, sceneBounds } from "../../utils/bounds";
+import {
+  attachExistingBindings,
+  buildDiagramSkeleton,
+  chooseOrigin,
+} from "./diagram-skeleton";
+
+const layout = {
+  positions: {
+    a: { x: 0, y: 0, w: 140, h: 70 },
+    b: { x: 300, y: 0, w: 140, h: 70 },
+  },
+  size: { w: 440, h: 70 },
+};
+const nodes = [
+  { id: "a", label: "A", shape: "rectangle" },
+  { id: "b", label: "B", shape: "diamond" },
+];
+const scene = buildSceneIndex(checkoutBoard());
+let counter = 0;
+const newId = (nodeId: string) => `new-${nodeId}-${++counter}`;
+const build = (edges: Array<{ from: string; to: string; label?: string }>, extra = {}) =>
+  buildDiagramSkeleton({
+    layout,
+    nodes,
+    edges,
+    origin: { x: 1000, y: 200 },
+    existing: scene,
+    runId: "run-1",
+    newId,
+    ...extra,
+  });
+
+describe("buildDiagramSkeleton", () => {
+  it("offsets the layout by the origin and tags everything with the run id", () => {
+    const { skeleton } = build([{ from: "a", to: "b", label: "yes" }]);
+    const shapes = skeleton.filter((s) => s.type === "rectangle" || s.type === "diamond");
+    expect(shapes).toHaveLength(2);
+    expect(shapes[0]).toMatchObject({ x: 1000, y: 200 });
+    expect(shapes[1]).toMatchObject({ x: 1300, y: 200, type: "diamond" });
+    for (const s of skeleton) {
+      expect((s as { customData?: { agentRunId?: string } }).customData?.agentRunId).toBe("run-1");
+    }
+  });
+
+  it("binds arrows between new shapes and labels them", () => {
+    const { skeleton } = build([{ from: "a", to: "b", label: "yes" }]);
+    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as {
+      start: { id: string };
+      end: { id: string };
+      label: { text: string };
+    };
+    expect(arrow.start.id).toMatch(/^new-a-/);
+    expect(arrow.end.id).toMatch(/^new-b-/);
+    expect(arrow.label.text).toBe("yes");
+  });
+
+  it("leaves the binding to an existing element for attachExistingBindings and reaches its edge", () => {
+    const { skeleton, existingBindings } = build([{ from: "a", to: toAlias("auth") }]);
+    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as Record<string, unknown>;
+    expect(arrow.end).toBeUndefined();
+    expect(existingBindings).toEqual([
+      { arrowId: arrow.id, side: "end", elementId: "auth" },
+    ]);
+  });
+
+  it("makes stickies yellow sticky notes", () => {
+    const { skeleton } = buildDiagramSkeleton({
+      layout: { positions: { s: { x: 0, y: 0, w: 120, h: 120 } }, size: { w: 120, h: 120 } },
+      nodes: [{ id: "s", label: "Idea", shape: "sticky" }],
+      edges: [],
+      origin: { x: 0, y: 0 },
+      existing: scene,
+      newId,
+    });
+    expect(skeleton[0]).toMatchObject({
+      type: "rectangle",
+      backgroundColor: "#ffec99",
+      customData: { kind: "sticky" },
+    });
+  });
+
+  it("wraps the shapes in a titled frame when asked", () => {
+    const { skeleton } = build([{ from: "a", to: "b" }], { frame: "Signup flow" });
+    const frame = skeleton.find((s) => s.type === "frame") as unknown as {
+      name: string;
+      children: string[];
+    };
+    expect(frame.name).toBe("Signup flow");
+    expect(frame.children).toHaveLength(2);
+  });
+
+  it("refuses an edge to something that is neither a node nor an element on the board", () => {
+    expect(() => build([{ from: "a", to: "ghost" }])).toThrowError(/Unknown element "ghost"/);
+  });
+});
+
+describe("attachExistingBindings", () => {
+  it("binds the arrow to the existing element and records the arrow on it, without mutating the input", () => {
+    const current = checkoutBoard();
+    const auth = current.find((e) => e.id === "auth")!;
+    const arrow = { ...current.find((e) => e.id === "a1")!, id: "new-arrow", startBinding: null, endBinding: null };
+    const out = attachExistingBindings([arrow], current, [
+      { arrowId: "new-arrow", side: "end", elementId: "auth" },
+    ]);
+    expect((out.created[0] as unknown as { endBinding: { elementId: string } }).endBinding.elementId).toBe("auth");
+    const updated = out.current.find((e) => e.id === "auth")!;
+    expect(updated.boundElements).toContainEqual({ id: "new-arrow", type: "arrow" });
+    expect(updated.version).toBeGreaterThan(auth.version);
+    expect(auth.boundElements).not.toContainEqual({ id: "new-arrow", type: "arrow" });
+  });
+});
+
+describe("chooseOrigin", () => {
+  it("starts at the origin on an empty board", () => {
+    expect(chooseOrigin([], { w: 400, h: 200 })).toEqual({ x: 0, y: 0 });
+  });
+
+  it("puts a new diagram where it covers nothing", () => {
+    const board = checkoutBoard();
+    const size = { w: 400, h: 200 };
+    const spot = chooseOrigin(board, size);
+    const rect = { ...spot, ...size };
+    const bounds = sceneBounds(board)!;
+    expect(rectsOverlap({ x: rect.x, y: rect.y, w: rect.w, h: rect.h }, bounds)).toBe(false);
+  });
+
+  it("places it beside a named element", () => {
+    const board = checkoutBoard();
+    const spot = chooseOrigin(board, { w: 400, h: 200 }, "Auth Service");
+    expect(spot.x).toBeGreaterThan(100);
+  });
+});

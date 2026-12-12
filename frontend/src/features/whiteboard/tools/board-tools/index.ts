@@ -1,4 +1,6 @@
 import type { ToolHandler } from "../types";
+import { connectTool } from "./diagram/connect.tools";
+import { createDiagramTool } from "./diagram/create-diagram.tools";
 import { getConnectionsTool } from "./connections/get-connections.tools";
 import { describeBoardTool } from "./discovery/describe-board.tools";
 import { readElementsTool } from "./discovery/read-elements.tools";
@@ -14,6 +16,8 @@ export const BOARD_TOOLS: Record<string, ToolHandler> = {
   get_connections: getConnectionsTool,
   read_elements: readElementsTool,
   get_selection: getSelectionTool,
+  create_diagram: createDiagramTool,
+  connect: connectTool,
 };
 
 /** Runs a tool by name. Never throws: a failure comes back as `{ error }`, the shape the backend expects. */
