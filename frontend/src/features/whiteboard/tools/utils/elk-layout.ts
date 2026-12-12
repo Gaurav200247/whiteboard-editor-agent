@@ -58,6 +58,25 @@ const WRAP_OPTIONS = {
 
 const elk = new ELK();
 
+/** Room each arrow needs along the face it meets, so labels and arrowheads side by side do not collide. */
+const ARROW_SPREAD = 34;
+
+/**
+ * A node's size, made big enough on the side arrows meet it that each gets its own ARROW_SPREAD. ELK shares
+ * a face between its arrows, so a hub with three arrows on a short face would have them 17px apart.
+ */
+function sizeWithArrows(
+  node: LayoutNode,
+  arrows: number,
+  direction: "right" | "down",
+): { w: number; h: number } {
+  const base = nodeSize(node);
+  const need = ARROW_SPREAD * (arrows + 1);
+  return direction === "right"
+    ? { w: base.w, h: Math.max(base.h, need) }
+    : { w: Math.max(base.w, need), h: base.h };
+}
+
 /**
  * Places a graph in layers (ELK's layered algorithm), left to right or top to
  * bottom. Edges to anything outside `nodes`, such as an existing board element,
@@ -70,6 +89,17 @@ export async function runLayout(
   wrap: boolean,
 ): Promise<Layout> {
   const ids = new Set(nodes.map((n) => n.id));
+  // The most arrows meeting any one side of each node: those going in, or those going out.
+  const ins = new Map<string, number>();
+  const outs = new Map<string, number>();
+  for (const e of edges) {
+    if (!ids.has(e.from) || !ids.has(e.to)) continue;
+    outs.set(e.from, (outs.get(e.from) ?? 0) + 1);
+    ins.set(e.to, (ins.get(e.to) ?? 0) + 1);
+  }
+  const busiest = new Map(
+    nodes.map((n) => [n.id, Math.max(ins.get(n.id) ?? 0, outs.get(n.id) ?? 0)]),
+  );
   const graph: ElkNode = {
     id: "root",
     layoutOptions: {
@@ -80,14 +110,17 @@ export async function runLayout(
       "elk.spacing.nodeNode": "70",
       "elk.layered.spacing.nodeNodeBetweenLayers": "120",
       "elk.spacing.edgeNode": "32",
-      "elk.spacing.edgeEdge": "20",
+      "elk.spacing.edgeEdge": "40",
       "elk.layered.spacing.edgeNodeBetweenLayers": "32",
-      "elk.layered.spacing.edgeEdgeBetweenLayers": "20",
+      "elk.layered.spacing.edgeEdgeBetweenLayers": "40",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
       ...(wrap ? WRAP_OPTIONS : {}),
     },
-    children: nodes.map((n) => ({ id: n.id, ...toElkSize(nodeSize(n)) })),
+    children: nodes.map((n) => ({
+      id: n.id,
+      ...toElkSize(sizeWithArrows(n, busiest.get(n.id) ?? 0, direction)),
+    })),
     edges: edges.flatMap((e, i) =>
       ids.has(e.from) && ids.has(e.to)
         ? [{ id: `e${i}`, sources: [e.from], targets: [e.to] }]

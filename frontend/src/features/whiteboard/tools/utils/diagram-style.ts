@@ -141,7 +141,8 @@ export function edgeStyle(edge: {
     );
   }
   return {
-    strokeStyle: style as LineStyle,
+    // A dotted line draws its arrowhead dotted too, which reads as noise; dashed heads stay clean.
+    strokeStyle: style === "dotted" ? "dashed" : (style as LineStyle),
     startArrowhead: head(edge.startArrowhead, null),
     endArrowhead: head(edge.arrowhead, "arrow"),
   };

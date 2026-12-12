@@ -81,6 +81,23 @@ describe("orthogonalize", () => {
   });
 });
 
+describe("arrows that meet at one node", () => {
+  it("end well apart on the node's face, so labels and arrowheads do not collide", async () => {
+    const nodes = ["a", "b", "c", "t"].map((id) => node(id));
+    const edges = [
+      { from: "a", to: "t" },
+      { from: "b", to: "t" },
+      { from: "c", to: "t" },
+    ];
+    const { routes } = await runLayout(nodes, edges, "right", false);
+    const ends = [0, 1, 2]
+      .map((i) => routes[i].at(-1)!.y)
+      .sort((x, y) => x - y);
+    expect(ends[1] - ends[0]).toBeGreaterThanOrEqual(30);
+    expect(ends[2] - ends[1]).toBeGreaterThanOrEqual(30);
+  });
+});
+
 describe("shouldWrap", () => {
   const ids = (n: number) =>
     Array.from({ length: n }, (_, i) => ({

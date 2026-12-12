@@ -114,7 +114,7 @@ describe("edgeStyle", () => {
     });
   });
 
-  it("supports dashed and dotted lines and UML-style arrowheads", () => {
+  it("supports dashed lines and UML-style arrowheads, and draws a dotted request as dashed", () => {
     expect(
       edgeStyle({ style: "dashed", arrowhead: "triangle_outline" }),
     ).toEqual({
@@ -129,7 +129,7 @@ describe("edgeStyle", () => {
         arrowhead: "none",
       }),
     ).toEqual({
-      strokeStyle: "dotted",
+      strokeStyle: "dashed",
       startArrowhead: "diamond",
       endArrowhead: null,
     });

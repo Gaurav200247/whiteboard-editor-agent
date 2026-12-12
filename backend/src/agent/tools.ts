@@ -270,9 +270,9 @@ export const CREATE_DIAGRAM = tool(
           label: { type: 'string' },
           style: {
             type: 'string',
-            enum: [...LINE_STYLES],
+            enum: ['solid', 'dashed'],
             description:
-              'Default solid. Dashed for async, optional or return links.',
+              'Default solid. Dashed for async, optional, return, feedback or monitoring links.',
           },
           arrowhead: {
             type: 'string',
