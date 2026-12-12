@@ -67,3 +67,58 @@ export function checkoutScene(): ExcalidrawElement[] {
     el({ id: "gone", type: "rectangle", isDeleted: true, x: 800, y: 0 }),
   ];
 }
+
+/** An arrow between two shapes, with its optional label, as Excalidraw stores them. */
+export function link(
+  id: string,
+  from: string,
+  to: string,
+  label?: string,
+  extra: Record<string, unknown> = {},
+): ExcalidrawElement[] {
+  const textId = `${id}-text`;
+  const arrow = el({
+    id,
+    type: "arrow",
+    startBinding: { elementId: from, focus: 0, gap: 4 },
+    endBinding: { elementId: to, focus: 0, gap: 4 },
+    boundElements: label ? [{ id: textId, type: "text" }] : null,
+    ...extra,
+  });
+  return label
+    ? [arrow, el({ id: textId, type: "text", containerId: id, text: label, originalText: label })]
+    : [arrow];
+}
+
+/** The demo board: a checkout architecture (8 boxes, 7 arrows) and a sticky-note retro (6 stickies), each in a frame. */
+export function checkoutBoard(): ExcalidrawElement[] {
+  const inCheckout = { frameId: "f-checkout" };
+  const inRetro = { frameId: "f-retro" };
+  const sticky = (id: string, label: string) =>
+    labelled(id, label, { ...inRetro, backgroundColor: "#ffec99", customData: { kind: "sticky" } });
+  return [
+    el({ id: "f-checkout", type: "frame", name: "Checkout service" }),
+    el({ id: "f-retro", type: "frame", name: "Sprint retro" }),
+    ...labelled("web", "Web App", inCheckout),
+    ...labelled("gw", "API Gateway", inCheckout),
+    ...labelled("auth", "Auth Service", inCheckout),
+    ...labelled("orders", "Orders Service", inCheckout),
+    ...labelled("pay", "Payments Service", inCheckout),
+    ...labelled("odb", "Orders DB", inCheckout),
+    ...labelled("pdb", "Payments DB", inCheckout),
+    ...labelled("cache", "Cache", inCheckout),
+    ...link("a1", "web", "gw"),
+    ...link("a2", "gw", "auth"),
+    ...link("a3", "gw", "orders"),
+    ...link("a4", "gw", "pay"),
+    ...link("a5", "orders", "odb"),
+    ...link("a6", "pay", "pdb"),
+    ...link("a7", "gw", "cache", "reads"),
+    ...sticky("s1", "Fast deploys"),
+    ...sticky("s2", "Clear ownership"),
+    ...sticky("s3", "Flaky payment tests"),
+    ...sticky("s4", "Slow code review"),
+    ...sticky("s5", "Add retry to payments"),
+    ...sticky("s6", "Review rota"),
+  ];
+}
