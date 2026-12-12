@@ -4,6 +4,7 @@ import {
   buildSceneIndex,
   findEmptySpot,
   resolveElement,
+  resolveNear,
   type Bounds,
   type SceneIndex,
 } from "../../utils";
@@ -51,13 +52,18 @@ export interface ExistingBinding {
   elementId: string;
 }
 
-export const FRAME_PADDING = { x: 30, top: 60, bottom: 30 };
+/** The even margin, on every side, between a frame and the content it holds. */
+export const FRAME_MARGIN = 24;
+
+/** Room reserved around a framed block: exactly the margin its frame has, so blocks placed in turn line up. */
+export const FRAME_PADDING = {
+  x: FRAME_MARGIN,
+  top: FRAME_MARGIN,
+  bottom: FRAME_MARGIN,
+};
 
 const ICON_SIZE = 44;
 const ICON_TOP = 14;
-
-/** The even margin, on every side, between a frame and the content it holds. */
-export const FRAME_MARGIN = 24;
 
 /**
  * A titled frame around content that starts at `origin` and is `size` big. Excalidraw pins a frame's top-left
@@ -320,7 +326,7 @@ export function chooseOrigin(
   pad: { x: number; top: number; bottom: number } = { x: 0, top: 0, bottom: 0 },
 ): { x: number; y: number } {
   const nearBounds = near
-    ? rectOf(resolveElement(buildSceneIndex(elements), near).raw)
+    ? rectOf(resolveNear(buildSceneIndex(elements), near).raw)
     : undefined;
   const spot = findEmptySpot(
     elements,

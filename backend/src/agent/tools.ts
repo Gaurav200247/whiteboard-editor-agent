@@ -881,12 +881,27 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
 type Cleaned =
   { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
 
+/** Names a model reaches for that mean one of ours. */
+const WF_ALIASES: Record<string, string> = {
+  slider: 'progress',
+  switch: 'toggle',
+  textfield: 'input',
+  text_field: 'input',
+  field: 'input',
+  textarea: 'input',
+  dropdown: 'input',
+  select: 'input',
+  radio: 'checkbox',
+  banner: 'card',
+};
+
 function cleanComponent(raw: unknown, inRow: boolean): Cleaned {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<
     string,
     unknown
   >;
-  const type = c.type;
+  const named = typeof c.type === 'string' ? c.type.toLowerCase() : c.type;
+  const type = typeof named === 'string' ? (WF_ALIASES[named] ?? named) : named;
   if (!oneOf(WF_TYPES, type))
     return {
       ok: false,
@@ -946,6 +961,15 @@ function cleanComponent(raw: unknown, inRow: boolean): Cleaned {
     }
   }
   const need = WF_REQUIRED[type];
+  // The one required text may have been sent under another name (a slider's "label" is a progress bar's "text").
+  if (
+    need &&
+    ['text', 'label', 'title'].includes(need) &&
+    out[need] === undefined
+  ) {
+    const alt = str(c.text) ?? str(c.label) ?? str(c.title);
+    if (alt) out[need] = alt;
+  }
   if (need && out[need] === undefined)
     return {
       ok: false,

@@ -278,3 +278,38 @@ describe('planWrite create_wireframe, modern components', () => {
     ).toMatch(/one footer/);
   });
 });
+
+describe('planWrite create_wireframe, familiar names', () => {
+  const comps = (list: unknown[]) =>
+    ok(planWrite('create_wireframe', { components: list })).browserArgs
+      .components as Array<Record<string, unknown>>;
+
+  it('draws a slider as a progress bar, using its label as the text', () => {
+    expect(comps([{ type: 'slider', label: 'Volume', value: 40 }])).toEqual([
+      { type: 'progress', text: 'Volume', value: 40 },
+    ]);
+  });
+
+  it('understands switch, textfield, dropdown and radio as the closest component', () => {
+    const out = comps([
+      { type: 'switch', label: 'Alerts', on: true },
+      { type: 'textfield', label: 'Name' },
+      { type: 'dropdown', label: 'Country', placeholder: 'Choose' },
+      { type: 'radio', label: 'Monthly', checked: true },
+    ]);
+    expect(out.map((c) => c.type)).toEqual([
+      'toggle',
+      'input',
+      'input',
+      'checkbox',
+    ]);
+  });
+
+  it('still refuses a name it cannot place', () => {
+    expect(
+      refusal(
+        planWrite('create_wireframe', { components: [{ type: 'carousel' }] }),
+      ),
+    ).toMatch(/carousel/);
+  });
+});

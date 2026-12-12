@@ -30,3 +30,22 @@ describe('wireframe guide', () => {
     expect(EDITOR_CONFIG.systemPrompt).toContain(WIREFRAME_GUIDE);
   });
 });
+
+describe('wireframe guide, for several screens', () => {
+  it('draws each screen with its own call and title, in a row, without empty frames first', () => {
+    expect(WIREFRAME_GUIDE).toMatch(/one create_wireframe call per screen/i);
+    expect(WIREFRAME_GUIDE).toMatch(/never create empty frames first/i);
+    expect(WIREFRAME_GUIDE).toMatch(/same device and accent/i);
+    expect(WIREFRAME_GUIDE).toMatch(/no "near"/i);
+  });
+
+  it('keeps every screen of an app full enough to look real, not a header and one button', () => {
+    expect(WIREFRAME_GUIDE).toMatch(/at least 6 components/i);
+  });
+});
+
+describe('editor turns', () => {
+  it('has enough turns to draw every screen of an app and fix a mistake or two', () => {
+    expect(EDITOR_CONFIG.maxIterations).toBeGreaterThanOrEqual(12);
+  });
+});

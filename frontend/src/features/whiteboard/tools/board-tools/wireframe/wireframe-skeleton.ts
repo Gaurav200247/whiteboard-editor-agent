@@ -791,7 +791,15 @@ export function buildWireframeSkeleton(p: {
   const statusH = browser ? 0 : STATUS_H;
   const headerTop = topY + chrome + statusH + (navbar ? NAVBAR_H : 0);
   const headerBar = header && (header.left || header.right) ? 52 : 4;
-  const headerH = header ? headerBar + 36 + 12 : 0;
+  // A long title wraps onto more lines, so the header grows to fit them.
+  const titleH = header
+    ? Math.max(
+        36,
+        wrap(header.text ?? "", cw, SIZE.title).length *
+          Math.ceil(SIZE.title * LINE),
+      )
+    : 0;
+  const headerH = header ? headerBar + titleH + 12 : 0;
   const flowTop = headerTop + headerH + (navbar ? 0 : 8);
 
   const probe = skeleton.length;

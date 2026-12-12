@@ -159,6 +159,25 @@ describe("header", () => {
   });
 });
 
+describe("a long header title", () => {
+  it("wraps, and the next component starts below the last line instead of under the title", () => {
+    const r = build({
+      components: [
+        { type: "header", text: "Welcome to the Meditation App for Everyone" },
+        { type: "button", label: "Next", variant: "primary" },
+      ],
+    });
+    const title = all(r).find(
+      (e) => e.type === "text" && (e.text as string).startsWith("Welcome"),
+    ) as Loose;
+    expect((title.text as string).split("\n").length).toBeGreaterThan(1);
+    const buttonTop = Math.min(
+      ...fills(r, ACCENTS.indigo.main).map((e) => e.y),
+    );
+    expect(buttonTop).toBeGreaterThan(title.y + title.height);
+  });
+});
+
 describe("nav bar", () => {
   it("floats as a rounded bar inside the screen, above the home indicator", () => {
     const r = build();

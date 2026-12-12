@@ -1,10 +1,11 @@
 import { FONT_CLEAN } from "../../utils/diagram-style";
 import { describe, expect, it } from "vitest";
-import { checkoutBoard } from "../../utils/fixtures";
+import { checkoutBoard, el, labelled } from "../../utils/fixtures";
 import { buildSceneIndex, toAlias } from "../../utils";
 import { rectsOverlap, sceneBounds } from "../../utils/bounds";
 import {
   FRAME_MARGIN,
+  FRAME_PADDING,
   attachExistingBindings,
   buildDiagramSkeleton,
   chooseOrigin,
@@ -40,6 +41,16 @@ const build = (
     newId,
     ...extra,
   });
+
+describe("the space reserved for a frame", () => {
+  it("matches the margin the frame really has, so blocks placed one after another line up", () => {
+    expect(FRAME_PADDING).toEqual({
+      x: FRAME_MARGIN,
+      top: FRAME_MARGIN,
+      bottom: FRAME_MARGIN,
+    });
+  });
+});
 
 describe("frameAround", () => {
   const made = () =>
@@ -300,6 +311,38 @@ describe("attachExistingBindings", () => {
       id: "new-arrow",
       type: "arrow",
     });
+  });
+});
+
+describe("chooseOrigin by a shared name", () => {
+  it("places beside the frame when a frame and a shape inside it share a name, instead of failing as ambiguous", () => {
+    const board = [
+      el({
+        id: "f",
+        type: "frame",
+        name: "Library",
+        x: 0,
+        y: 0,
+        width: 300,
+        height: 400,
+      }),
+      ...labelled("n", "Library", { frameId: "f", x: 20, y: 20 }),
+    ];
+    expect(() =>
+      chooseOrigin(board, { w: 200, h: 200 }, "Library"),
+    ).not.toThrow();
+    const spot = chooseOrigin(board, { w: 200, h: 200 }, "Library");
+    expect(spot.x).toBeGreaterThanOrEqual(300);
+  });
+
+  it("still refuses two unrelated elements with similar names", () => {
+    const board = [
+      ...labelled("a", "Library one", { x: 0, y: 0 }),
+      ...labelled("b", "Library two", { x: 400, y: 0 }),
+    ];
+    expect(() =>
+      chooseOrigin(board, { w: 200, h: 200 }, "Library"),
+    ).toThrowError(/ambiguous/);
   });
 });
 

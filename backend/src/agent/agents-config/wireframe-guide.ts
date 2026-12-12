@@ -93,7 +93,9 @@ export const WIREFRAME_EXAMPLES: Array<Record<string, unknown>> = [
 
 /** How a good product designer lays out a screen, for create_wireframe. Appended to the editor's prompt. */
 export const WIREFRAME_GUIDE = `Designing UI screens like a product designer (create_wireframe):
-- Choose the device from the request: phone for apps, browser for websites and dashboards, tablet only when asked. One screen per call; several screens are separate calls, each with its own title.
+- Choose the device from the request: phone for apps, browser for websites and dashboards, tablet only when asked. One screen per call.
+- Several screens (all the screens of an app): make one create_wireframe call per screen, in flow order (login, home, detail, settings), each with its own title, the same device and accent, and no "near": they line up in a row on their own. Never create empty frames first; create_wireframe draws its own titled frame.
+- Make every app screen full enough to look real: at least 6 components (a header, the main content blocks, one primary button, a nav bar), not just a header and a button.
 - Write real content, never placeholders: believable names, numbers and short labels ("Weekly revenue", "$12,480", "Ship order"), not "Lorem ipsum", "Item 1" or "Button".
 - Give the screen one purpose and one primary button; make every other action "secondary" or "outline".
 - Structure: a header (apps) or navbar (websites) first, the content in the middle, then a nav bar (apps with 3 to 5 destinations, set "active") or a footer (websites) last. Add a "hero" near the top of a landing page.
