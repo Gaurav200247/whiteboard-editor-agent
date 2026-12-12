@@ -41,6 +41,31 @@ export function sceneBounds(
 }
 
 /**
+ * A spot directly under `near`, centred on it and moving down until clear. A picture lands under the
+ * thing it belongs to this way, where a spot to its right can fall under a neighbour.
+ */
+export function findSpotBelow(
+  elements: readonly ExcalidrawElement[],
+  size: { w: number; h: number },
+  near: Bounds,
+): { x: number; y: number } {
+  const obstacles = elements
+    .filter((e) => !e.isDeleted && !IGNORED_FOR_OVERLAP.has(e.type))
+    .map(boundsOf);
+  const x = near.x + near.w / 2 - size.w / 2;
+  for (let i = 0; i < MAX_STEPS; i++) {
+    const y = near.y + near.h + 24 + i * STEP;
+    if (
+      !obstacles.some((o) =>
+        rectsOverlap({ x, y, w: size.w, h: size.h }, o, CLEARANCE),
+      )
+    )
+      return { x, y };
+  }
+  return findEmptySpot(elements, size, near);
+}
+
+/**
  * Where a new block of `size` can go without covering anything: beside `near`
  * when given (moving down until clear), otherwise to the right of all content.
  */

@@ -688,8 +688,10 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
   for (const n of nodes) {
     const id = str(n.id);
     const label = typeof n.label === 'string' ? n.label : null;
-    if (!id || label === null)
-      return refuse('Every node needs an "id" and a "label".');
+    if (!id || !label?.trim())
+      return refuse(
+        'Every node needs an "id" and a non-empty "label": a box with no text is not drawn.',
+      );
     if (ids.has(id)) return refuse(`Node id "${id}" is used twice.`);
     const node: Record<string, string> = { id, label };
     const choices: Array<[string, readonly string[], string]> = [

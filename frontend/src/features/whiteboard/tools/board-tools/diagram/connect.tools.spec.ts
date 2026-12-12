@@ -13,7 +13,11 @@ const board = () =>
 
 describe("buildConnect", () => {
   it("resolves both ends by label and binds the arrow to each of them", () => {
-    const out = buildConnect(board(), { from: "Cache", to: "Auth Service", label: "warms" }, { runId: "r1", newId: () => "arrow-1" });
+    const out = buildConnect(
+      board(),
+      { from: "Cache", to: "Auth Service", label: "warms" },
+      { runId: "r1", newId: () => "arrow-1" },
+    );
     expect(out.existingBindings).toEqual([
       { arrowId: "arrow-1", side: "start", elementId: "cache" },
       { arrowId: "arrow-1", side: "end", elementId: "auth" },
@@ -28,13 +32,21 @@ describe("buildConnect", () => {
 
   it("fails clearly when an end is not on the board", () => {
     expect(() =>
-      buildConnect(board(), { from: "Cache", to: "Billing" }, { newId: () => "x" }),
+      buildConnect(
+        board(),
+        { from: "Cache", to: "Billing" },
+        { newId: () => "x" },
+      ),
     ).toThrowError(/No element "Billing"/);
   });
 
   it("refuses to connect an element to itself", () => {
     expect(() =>
-      buildConnect(board(), { from: "Cache", to: "cache" }, { newId: () => "x" }),
+      buildConnect(
+        board(),
+        { from: "Cache", to: "cache" },
+        { newId: () => "x" },
+      ),
     ).toThrowError(/itself/);
   });
 });

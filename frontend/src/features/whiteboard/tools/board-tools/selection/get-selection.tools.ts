@@ -1,9 +1,16 @@
 import type { ToolContext } from "../../types";
 import { buildSceneIndex } from "../../utils";
-import { makeReadHandler, summarize, type ElementSummary } from "../read-context";
+import {
+  makeReadHandler,
+  summarize,
+  type ElementSummary,
+} from "../read-context";
 
 /** What the user has selected: label text counts as its shape, and nothing is listed twice. */
-export function getSelection(ctx: ToolContext): { total: number; elements: ElementSummary[] } {
+export function getSelection(ctx: ToolContext): {
+  total: number;
+  elements: ElementSummary[];
+} {
   const index = buildSceneIndex(ctx.elements);
   const aliases = new Set<string>();
   for (const id of ctx.selectedIds) {

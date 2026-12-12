@@ -27,13 +27,28 @@ export const createDiagramTool: ToolHandler = async (raw) => {
   const args = raw as unknown as Args;
   const api = getBoardApi();
   // Loaded on demand: the converter needs a browser, and tests import the tool registry without one.
-  const { convertToExcalidrawElements, CaptureUpdateAction } = await import("@excalidraw/excalidraw");
+  const { convertToExcalidrawElements, CaptureUpdateAction } =
+    await import("@excalidraw/excalidraw");
 
   const live = api.getSceneElements();
   // Each node's shape (from its kind) decides how much room it needs, so styles are resolved first.
-  const layoutNodes = args.nodes.map((n) => ({ id: n.id, label: n.label, shape: nodeStyle(n).shape, icon: !!n.icon }));
-  const layout = await layoutGraph(layoutNodes, args.edges, args.direction ?? "right");
-  const origin = chooseOrigin(live, layout.size, args.near, args.frame ? FRAME_PADDING : undefined);
+  const layoutNodes = args.nodes.map((n) => ({
+    id: n.id,
+    label: n.label,
+    shape: nodeStyle(n).shape,
+    icon: !!n.icon,
+  }));
+  const layout = await layoutGraph(
+    layoutNodes,
+    args.edges,
+    args.direction ?? "right",
+  );
+  const origin = chooseOrigin(
+    live,
+    layout.size,
+    args.near,
+    args.frame ? FRAME_PADDING : undefined,
+  );
   const { skeleton, existingBindings, shapeIds, files } = buildDiagramSkeleton({
     layout,
     nodes: args.nodes,
@@ -44,8 +59,14 @@ export const createDiagramTool: ToolHandler = async (raw) => {
     runId: currentRunId(),
   });
 
-  const created = convertToExcalidrawElements(skeleton, { regenerateIds: false });
-  const next = attachExistingBindings(created, api.getSceneElementsIncludingDeleted(), existingBindings);
+  const created = convertToExcalidrawElements(skeleton, {
+    regenerateIds: false,
+  });
+  const next = attachExistingBindings(
+    created,
+    api.getSceneElementsIncludingDeleted(),
+    existingBindings,
+  );
   // The icons' image files have to be on the board before the elements that point at them.
   if (files.length) api.addFiles(files as unknown as BinaryFileData[]);
   api.updateScene({

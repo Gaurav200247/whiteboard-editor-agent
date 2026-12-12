@@ -19,14 +19,20 @@ describe("buildSceneIndex pictures", () => {
   it("hides icons but lists a picture, labelled with its title, as an image", () => {
     const index = buildSceneIndex([
       el({ id: "icon", type: "image", customData: { kind: "icon" } }),
-      el({ id: "pic", type: "image", customData: { kind: "picture", title: "happy" } }),
+      el({
+        id: "pic",
+        type: "image",
+        customData: { kind: "picture", title: "happy" },
+      }),
     ]);
     expect(index.items.map((i) => i.rawId)).toEqual(["pic"]);
     expect(index.items[0]).toMatchObject({ type: "image", label: "happy" });
   });
 
   it("treats an image with no tag as an icon: older boards stay tidy", () => {
-    expect(buildSceneIndex([el({ id: "old", type: "image" })]).items).toEqual([]);
+    expect(buildSceneIndex([el({ id: "old", type: "image" })]).items).toEqual(
+      [],
+    );
   });
 });
 
@@ -45,7 +51,11 @@ describe("buildSceneIndex", () => {
 
   it("records the frame name, the type and a colour for each item", () => {
     const auth = index.items.find((i) => i.rawId === "auth");
-    expect(auth).toMatchObject({ type: "rectangle", frame: "Checkout service", color: "#2f9e44" });
+    expect(auth).toMatchObject({
+      type: "rectangle",
+      frame: "Checkout service",
+      color: "#2f9e44",
+    });
     expect(index.items.find((i) => i.rawId === "api2")?.frame).toBeNull();
     expect(index.frames.map((f) => f.label)).toEqual(["Checkout service"]);
   });
@@ -62,19 +72,33 @@ describe("buildSceneIndex", () => {
   });
 
   it("leaves an arrow end empty when the element it pointed at was deleted", () => {
-    const scene = checkoutScene().map((e) => (e.id === "auth" ? { ...e, isDeleted: true } : e));
+    const scene = checkoutScene().map((e) =>
+      e.id === "auth" ? { ...e, isDeleted: true } : e,
+    );
     expect(buildSceneIndex(scene).arrows[0].to).toBeNull();
   });
 
   it("calls a rectangle with sticky customData a sticky", () => {
-    const scene = [...labelled("note", "Idea", { customData: { kind: "sticky" } })];
+    const scene = [
+      ...labelled("note", "Idea", { customData: { kind: "sticky" } }),
+    ];
     expect(buildSceneIndex(scene).items[0].type).toBe("sticky");
   });
 
   it("joins wrapped label lines into one line", () => {
     const scene = [
-      el({ id: "r", type: "rectangle", boundElements: [{ id: "t", type: "text" }] }),
-      el({ id: "t", type: "text", containerId: "r", text: "Payments\nService", originalText: "Payments\nService" }),
+      el({
+        id: "r",
+        type: "rectangle",
+        boundElements: [{ id: "t", type: "text" }],
+      }),
+      el({
+        id: "t",
+        type: "text",
+        containerId: "r",
+        text: "Payments\nService",
+        originalText: "Payments\nService",
+      }),
     ];
     expect(buildSceneIndex(scene).items[0].label).toBe("Payments Service");
   });
@@ -87,7 +111,9 @@ describe("buildSceneIndex", () => {
   });
 
   it("gives every element its own alias across a large scene", () => {
-    const scene = Array.from({ length: 2000 }, (_, i) => el({ id: `e${i}`, type: "rectangle" }));
+    const scene = Array.from({ length: 2000 }, (_, i) =>
+      el({ id: `e${i}`, type: "rectangle" }),
+    );
     const aliases = new Set(buildSceneIndex(scene).items.map((i) => i.alias));
     expect(aliases.size).toBe(2000);
   });
@@ -110,7 +136,9 @@ describe("resolveElement", () => {
   });
 
   it("refuses an ambiguous label and lists the candidates", () => {
-    expect(() => resolveElement(index, "API")).toThrowError(/"API" is ambiguous/);
+    expect(() => resolveElement(index, "API")).toThrowError(
+      /"API" is ambiguous/,
+    );
     try {
       resolveElement(index, "API");
     } catch (err) {
@@ -122,7 +150,11 @@ describe("resolveElement", () => {
   });
 
   it("names what it could not find and offers close labels", () => {
-    expect(() => resolveElement(index, "Billing")).toThrowError(/No element "Billing"/);
-    expect(() => resolveElement(index, toAlias("nope"))).toThrowError(/No element/);
+    expect(() => resolveElement(index, "Billing")).toThrowError(
+      /No element "Billing"/,
+    );
+    expect(() => resolveElement(index, toAlias("nope"))).toThrowError(
+      /No element/,
+    );
   });
 });

@@ -28,7 +28,13 @@ export function buildPictureSkeleton(p: PictureInput): {
   const aspect = p.aspect > 0 && Number.isFinite(p.aspect) ? p.aspect : 1;
   const w = aspect >= 1 ? longest : Math.round(longest * aspect);
   const h = aspect >= 1 ? Math.round(longest / aspect) : longest;
-  const group = p.caption ? { groupIds: [`picture-${p.fileId}-${Math.round(p.origin.x)}-${Math.round(p.origin.y)}`] } : {};
+  const group = p.caption
+    ? {
+        groupIds: [
+          `picture-${p.fileId}-${Math.round(p.origin.x)}-${Math.round(p.origin.y)}`,
+        ],
+      }
+    : {};
   const skeleton: ExcalidrawElementSkeleton[] = [
     {
       type: "image",
@@ -39,7 +45,11 @@ export function buildPictureSkeleton(p: PictureInput): {
       width: w,
       height: h,
       ...group,
-      customData: { ...(p.runId ? { agentRunId: p.runId } : {}), kind: "picture", title: p.title },
+      customData: {
+        ...(p.runId ? { agentRunId: p.runId } : {}),
+        kind: "picture",
+        title: p.title,
+      },
     } as unknown as ExcalidrawElementSkeleton,
   ];
   if (!p.caption) return { skeleton, bounds: { w, h } };

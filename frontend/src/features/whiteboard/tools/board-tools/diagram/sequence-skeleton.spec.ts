@@ -3,9 +3,17 @@ import { buildSequenceSkeleton } from "./sequence-skeleton";
 
 let n = 0;
 const newId = (name: string) => `s-${name}-${++n}`;
-type Loose = Record<string, unknown> & { x: number; y: number; points?: number[][]; type: string; id: string };
+type Loose = Record<string, unknown> & {
+  x: number;
+  y: number;
+  points?: number[][];
+  type: string;
+  id: string;
+};
 
-const build = (over: Partial<Parameters<typeof buildSequenceSkeleton>[0]> = {}) =>
+const build = (
+  over: Partial<Parameters<typeof buildSequenceSkeleton>[0]> = {},
+) =>
   buildSequenceSkeleton({
     participants: [
       { id: "u", label: "User", kind: "actor" },
@@ -25,12 +33,16 @@ const build = (over: Partial<Parameters<typeof buildSequenceSkeleton>[0]> = {}) 
     ...over,
   });
 
-const of = (type: string, list: unknown[]) => (list as Loose[]).filter((e) => e.type === type);
+const of = (type: string, list: unknown[]) =>
+  (list as Loose[]).filter((e) => e.type === type);
 
 describe("buildSequenceSkeleton", () => {
   it("lays participants out in a row, left to right, in the order given, with room between them", () => {
     const { skeleton } = build();
-    const boxes = [...of("rectangle", skeleton), ...of("ellipse", skeleton)].sort((a, b) => a.x - b.x);
+    const boxes = [
+      ...of("rectangle", skeleton),
+      ...of("ellipse", skeleton),
+    ].sort((a, b) => a.x - b.x);
     expect(boxes).toHaveLength(3);
     expect(new Set(boxes.map((b) => b.y)).size).toBe(1);
     expect(boxes[0].y).toBe(50);
@@ -59,7 +71,9 @@ describe("buildSequenceSkeleton", () => {
   it("points each message from its sender's lifeline to its receiver's, either way", () => {
     const { skeleton } = build();
     const [login, , , , token] = of("arrow", skeleton);
-    const lifelineX = of("line", skeleton).map((l) => l.x).sort((a, b) => a - b);
+    const lifelineX = of("line", skeleton)
+      .map((l) => l.x)
+      .sort((a, b) => a - b);
     expect(login.x).toBe(lifelineX[0]);
     expect(login.x + (login.points as number[][])[1][0]).toBe(lifelineX[1]);
     expect(token.x).toBe(lifelineX[1]);
@@ -81,9 +95,13 @@ describe("buildSequenceSkeleton", () => {
   it("labels every message and tags everything with the run id", () => {
     const { skeleton } = build();
     const arrows = of("arrow", skeleton);
-    const labelled = arrows.filter((x) => x.label).map((x) => (x.label as { text: string }).text);
+    const labelled = arrows
+      .filter((x) => x.label)
+      .map((x) => (x.label as { text: string }).text);
     expect(labelled).toEqual(["login", "query user", "row", "token"]);
-    for (const e of skeleton as unknown as Array<{ customData?: { agentRunId?: string } }>) {
+    for (const e of skeleton as unknown as Array<{
+      customData?: { agentRunId?: string };
+    }>) {
       expect(e.customData?.agentRunId).toBe("run-1");
     }
   });
@@ -92,9 +110,11 @@ describe("buildSequenceSkeleton", () => {
     const { skeleton } = build();
     const self = of("arrow", skeleton)[3];
     expect(self.label).toBeUndefined();
-    const text = of("text", skeleton).find((x) => x.text === "hash check") as Loose | undefined;
+    const text = of("text", skeleton).find((x) => x.text === "hash check") as
+      Loose | undefined;
     expect(text).toBeDefined();
-    const loopRight = self.x + Math.max(...(self.points as number[][]).map((p) => p[0]));
+    const loopRight =
+      self.x + Math.max(...(self.points as number[][]).map((p) => p[0]));
     expect(text!.x).toBeGreaterThan(loopRight);
     expect(text!.y).toBeGreaterThanOrEqual(self.y - 10);
     expect(text!.y).toBeLessThanOrEqual(self.y + 40);
@@ -109,6 +129,8 @@ describe("buildSequenceSkeleton", () => {
   });
 
   it("refuses a message to a participant that does not exist", () => {
-    expect(() => build({ messages: [{ from: "u", to: "zz", label: "x" }] })).toThrowError(/Unknown participant "zz"/);
+    expect(() =>
+      build({ messages: [{ from: "u", to: "zz", label: "x" }] }),
+    ).toThrowError(/Unknown participant "zz"/);
   });
 });

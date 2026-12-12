@@ -53,7 +53,9 @@ function suggestionsFor(items: BoardItem[], args: QueryArgs): string[] {
     .flatMap((t) => normalizeText(t).split(" "))
     .filter((w) => w.length >= 3);
   const labels = items
-    .filter((i) => i.label && words.some((w) => normalizeText(i.label).includes(w)))
+    .filter(
+      (i) => i.label && words.some((w) => normalizeText(i.label).includes(w)),
+    )
     .map((i) => i.label);
   return [...new Set(labels)].slice(0, MAX_SUGGESTIONS);
 }
@@ -77,10 +79,13 @@ export function queryElements(ctx: ToolContext, args: QueryArgs): QueryResult {
 
   // Arrows are connectors, not things to look up, unless the question is about arrows.
   const pool = index.items.filter((i) =>
-    args.type === "arrow" ? i.type === "arrow" : i.type !== "arrow" && i.type !== "line",
+    args.type === "arrow"
+      ? i.type === "arrow"
+      : i.type !== "arrow" && i.type !== "line",
   );
   const found = pool.filter((i) => {
-    if (args.type && args.type !== "arrow" && i.type !== args.type) return false;
+    if (args.type && args.type !== "arrow" && i.type !== args.type)
+      return false;
     if (matchText && !matchText(i.label)) return false;
     if (wantColor && i.color.toLowerCase() !== wantColor) return false;
     if (frameName !== null) {
@@ -91,7 +96,10 @@ export function queryElements(ctx: ToolContext, args: QueryArgs): QueryResult {
     return true;
   });
 
-  const limit = Math.min(Math.max(Math.floor(args.limit ?? DEFAULT_LIMIT), 1), MAX_LIMIT);
+  const limit = Math.min(
+    Math.max(Math.floor(args.limit ?? DEFAULT_LIMIT), 1),
+    MAX_LIMIT,
+  );
   return {
     total: found.length,
     elements: found.slice(0, limit).map(summarize),

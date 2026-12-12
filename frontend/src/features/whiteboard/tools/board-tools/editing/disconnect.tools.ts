@@ -11,12 +11,19 @@ interface Ends {
 }
 
 /** Removes the arrows between two elements, whichever way they point, and nothing else. */
-export function disconnect(ctx: ToolContext, args: { from: string; to: string }): WriteResult {
+export function disconnect(
+  ctx: ToolContext,
+  args: { from: string; to: string },
+): WriteResult {
   const index = buildSceneIndex(ctx.elements);
   const from = resolveElement(index, String(args.from ?? ""));
   const to = resolveElement(index, String(args.to ?? ""));
 
-  const between = arrowsTouching(ctx.elements, new Set([from.rawId, to.rawId]), "both").filter((id) => {
+  const between = arrowsTouching(
+    ctx.elements,
+    new Set([from.rawId, to.rawId]),
+    "both",
+  ).filter((id) => {
     const a = ctx.elements.find((e) => e.id === id) as unknown as Ends;
     const ends = [a.startBinding?.elementId, a.endBinding?.elementId];
     return ends.includes(from.rawId) && ends.includes(to.rawId);

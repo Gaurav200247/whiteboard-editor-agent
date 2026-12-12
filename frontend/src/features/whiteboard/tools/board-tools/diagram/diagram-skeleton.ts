@@ -7,9 +7,19 @@ import {
   type Bounds,
   type SceneIndex,
 } from "../../utils";
-import { arrowGeometry, routePoints, type Layout } from "../../utils/elk-layout";
+import {
+  arrowGeometry,
+  routePoints,
+  type Layout,
+} from "../../utils/elk-layout";
 import { touch } from "../../utils/touch";
-import { CLEAN, FONT_CLEAN, ROUNDED, edgeStyle, nodeStyle } from "../../utils/diagram-style";
+import {
+  CLEAN,
+  FONT_CLEAN,
+  ROUNDED,
+  edgeStyle,
+  nodeStyle,
+} from "../../utils/diagram-style";
 import { iconFile, type IconFile } from "../../utils/icons";
 
 export interface DiagramNode {
@@ -53,7 +63,12 @@ interface Endpoint {
   existing: boolean;
 }
 
-const rectOf = (e: ExcalidrawElement): Bounds => ({ x: e.x, y: e.y, w: e.width, h: e.height });
+const rectOf = (e: ExcalidrawElement): Bounds => ({
+  x: e.x,
+  y: e.y,
+  w: e.width,
+  h: e.height,
+});
 
 /**
  * Excalidraw skeletons for a diagram: shapes at their laid-out positions, and
@@ -88,7 +103,12 @@ export function buildDiagramSkeleton(p: {
     const pos = p.layout.positions[n.id];
     const id = newId(n.id);
     shapeIds[n.id] = id;
-    const rect = { x: p.origin.x + pos.x, y: p.origin.y + pos.y, w: pos.w, h: pos.h };
+    const rect = {
+      x: p.origin.x + pos.x,
+      y: p.origin.y + pos.y,
+      w: pos.w,
+      h: pos.h,
+    };
     nodeEndpoints.set(n.id, { id, rect, existing: false });
     const style = nodeStyle(n);
     const sticky = style.shape === "sticky";
@@ -106,10 +126,19 @@ export function buildDiagramSkeleton(p: {
       fillStyle: "solid",
       backgroundColor: style.fill,
       strokeColor: style.stroke,
-      ...(style.shape === "rectangle" || sticky || iconic ? { roundness: ROUNDED } : {}),
+      ...(style.shape === "rectangle" || sticky || iconic
+        ? { roundness: ROUNDED }
+        : {}),
       ...group,
       ...(n.label
-        ? { label: { text: n.label, fontFamily: FONT_CLEAN, textAlign: style.align, ...(iconic ? { verticalAlign: "bottom", fontSize: 16 } : {}) } }
+        ? {
+            label: {
+              text: n.label,
+              fontFamily: FONT_CLEAN,
+              textAlign: style.align,
+              ...(iconic ? { verticalAlign: "bottom", fontSize: 16 } : {}),
+            },
+          }
         : {}),
       customData: { ...tag, ...(sticky ? { kind: "sticky" } : {}) },
     } as ExcalidrawElementSkeleton);
@@ -150,12 +179,17 @@ export function buildDiagramSkeleton(p: {
     const to = endpoint(edge.to);
     const arrowId = newId(`edge${i}`);
     // Between two new shapes, ELK has already routed around everything; otherwise fall back to a simple step route.
-    const routed = !from.existing && !to.existing ? p.layout.routes[i] : undefined;
+    const routed =
+      !from.existing && !to.existing ? p.layout.routes[i] : undefined;
     const route = arrowGeometry(
-      routed ? routed.map((pt) => ({ x: pt.x + p.origin.x, y: pt.y + p.origin.y })) : routePoints(from.rect, to.rect),
+      routed
+        ? routed.map((pt) => ({ x: pt.x + p.origin.x, y: pt.y + p.origin.y }))
+        : routePoints(from.rect, to.rect),
     );
-    if (from.existing) existingBindings.push({ arrowId, side: "start", elementId: from.id });
-    if (to.existing) existingBindings.push({ arrowId, side: "end", elementId: to.id });
+    if (from.existing)
+      existingBindings.push({ arrowId, side: "start", elementId: from.id });
+    if (to.existing)
+      existingBindings.push({ arrowId, side: "end", elementId: to.id });
     skeleton.push({
       type: "arrow",
       id: arrowId,
@@ -164,7 +198,9 @@ export function buildDiagramSkeleton(p: {
       ...(to.existing ? {} : { end: { id: to.id } }),
       ...CLEAN,
       ...edgeStyle(edge),
-      ...(edge.label ? { label: { text: edge.label, fontFamily: FONT_CLEAN } } : {}),
+      ...(edge.label
+        ? { label: { text: edge.label, fontFamily: FONT_CLEAN } }
+        : {}),
       customData: tag,
     } as ExcalidrawElementSkeleton);
   });
@@ -200,13 +236,17 @@ export function attachExistingBindings(
   for (const b of bindings) {
     const key = b.side === "start" ? "startBinding" : "endBinding";
     nextCreated = nextCreated.map((e) =>
-      e.id === b.arrowId ? touch(e, { [key]: { elementId: b.elementId, focus: 0, gap: 4 } }) : e,
+      e.id === b.arrowId
+        ? touch(e, { [key]: { elementId: b.elementId, focus: 0, gap: 4 } })
+        : e,
     );
     nextCurrent = nextCurrent.map((e) => {
       if (e.id !== b.elementId) return e;
       const bound = e.boundElements ?? [];
       if (bound.some((x) => x.id === b.arrowId)) return e;
-      return touch(e, { boundElements: [...bound, { id: b.arrowId, type: "arrow" }] });
+      return touch(e, {
+        boundElements: [...bound, { id: b.arrowId, type: "arrow" }],
+      });
     });
   }
   return { created: nextCreated, current: nextCurrent };

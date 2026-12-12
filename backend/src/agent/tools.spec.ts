@@ -71,6 +71,19 @@ describe('planWrite add_image', () => {
   });
 });
 
+describe('planWrite create_diagram labels', () => {
+  it('refuses a node with no text, so no blank boxes are drawn', () => {
+    const r = planWrite('create_diagram', {
+      nodes: [
+        { id: 'a', label: 'Start' },
+        { id: 'b', label: '  ' },
+      ],
+      edges: [],
+    });
+    expect(err(r)).toMatch(/label/);
+  });
+});
+
 describe('planWrite create_diagram', () => {
   it('refuses more than 40 nodes', () => {
     expect(

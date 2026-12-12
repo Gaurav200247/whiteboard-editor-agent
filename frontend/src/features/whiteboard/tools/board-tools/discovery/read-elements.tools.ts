@@ -36,8 +36,10 @@ export function readElements(
   ctx: ToolContext,
   args: { ids: string[] },
 ): { elements: ElementDetail[]; missing: string[] } {
-  if (!Array.isArray(args.ids)) throw new Error('"ids" must be a list of element ids.');
-  if (args.ids.length > MAX_IDS) throw new Error(`Read at most ${MAX_IDS} elements at a time.`);
+  if (!Array.isArray(args.ids))
+    throw new Error('"ids" must be a list of element ids.');
+  if (args.ids.length > MAX_IDS)
+    throw new Error(`Read at most ${MAX_IDS} elements at a time.`);
 
   const index = buildSceneIndex(ctx.elements);
   const elements: ElementDetail[] = [];

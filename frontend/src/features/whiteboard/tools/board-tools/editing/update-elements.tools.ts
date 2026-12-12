@@ -65,16 +65,27 @@ function setLabel(
   item: BoardItem,
   label: string,
 ): ExcalidrawElement[] {
-  if (item.type === "frame") return replace(elements, new Map([[item.rawId, { name: label }]]));
+  if (item.type === "frame")
+    return replace(elements, new Map([[item.rawId, { name: label }]]));
 
   if (item.type === "text") {
-    const fontSize = (item.raw as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
+    const fontSize =
+      (item.raw as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
     const lines = label.split("\n");
-    const width = Math.max(...lines.map((l) => l.length)) * fontSize * CHAR_WIDTH;
+    const width =
+      Math.max(...lines.map((l) => l.length)) * fontSize * CHAR_WIDTH;
     return replace(
       elements,
       new Map([
-        [item.rawId, { text: label, originalText: label, width, height: lines.length * fontSize * LINE_HEIGHT }],
+        [
+          item.rawId,
+          {
+            text: label,
+            originalText: label,
+            width,
+            height: lines.length * fontSize * LINE_HEIGHT,
+          },
+        ],
       ]),
     );
   }
@@ -84,14 +95,20 @@ function setLabel(
     return t.type === "text" && t.containerId === item.rawId && !t.isDeleted;
   });
   if (!textEl) {
-    throw new NoTextError(`"${item.label || item.type}" has no text to change.`);
+    throw new NoTextError(
+      `"${item.label || item.type}" has no text to change.`,
+    );
   }
 
   const container = item.raw;
-  const fontSize = (textEl as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
+  const fontSize =
+    (textEl as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
   const charWidth = fontSize * CHAR_WIDTH;
   const lineHeight = fontSize * LINE_HEIGHT;
-  const maxChars = Math.max(4, Math.floor((container.width - PADDING * 2) / charWidth));
+  const maxChars = Math.max(
+    4,
+    Math.floor((container.width - PADDING * 2) / charWidth),
+  );
   const lines = wrap(label, maxChars);
   const textWidth = Math.min(
     container.width - PADDING * 2,
@@ -122,7 +139,11 @@ function setLabel(
   return replace(elements, patches);
 }
 
-function applyUpdate(elements: ExcalidrawElement[], item: BoardItem, u: Update): ExcalidrawElement[] {
+function applyUpdate(
+  elements: ExcalidrawElement[],
+  item: BoardItem,
+  u: Update,
+): ExcalidrawElement[] {
   let next = elements;
   if (u.label !== undefined) next = setLabel(next, item, String(u.label));
 
@@ -142,16 +163,22 @@ function applyUpdate(elements: ExcalidrawElement[], item: BoardItem, u: Update):
     if (item.type === "text") patch.fontFamily = fontFamily;
     for (const e of next) {
       const t = e as unknown as TextLike;
-      if (t.type === "text" && t.containerId === item.rawId && !t.isDeleted) patches.set(e.id, { fontFamily });
+      if (t.type === "text" && t.containerId === item.rawId && !t.isDeleted)
+        patches.set(e.id, { fontFamily });
     }
   }
-  if (Object.keys(patch).length) patches.set(item.rawId, { ...(patches.get(item.rawId) ?? {}), ...patch });
+  if (Object.keys(patch).length)
+    patches.set(item.rawId, { ...(patches.get(item.rawId) ?? {}), ...patch });
   return patches.size ? replace(next, patches) : next;
 }
 
 /** Renames and recolours elements. Ids that vanished since the agent looked are skipped and reported. */
-export function updateElements(ctx: ToolContext, args: { updates: Update[] }): WriteResult {
-  if (!Array.isArray(args.updates)) throw new Error('"updates" must be a list.');
+export function updateElements(
+  ctx: ToolContext,
+  args: { updates: Update[] },
+): WriteResult {
+  if (!Array.isArray(args.updates))
+    throw new Error('"updates" must be a list.');
   const index = buildSceneIndex(ctx.elements);
   let elements = [...ctx.elements];
   const changed = new Map<string, string>();
@@ -178,7 +205,9 @@ export function updateElements(ctx: ToolContext, args: { updates: Update[] }): W
     }
   }
   if (!changed.size) {
-    throw cannotLabel.length ? new NoTextError(cannotLabel[0].message) : new Error(NOTHING_LEFT);
+    throw cannotLabel.length
+      ? new NoTextError(cannotLabel[0].message)
+      : new Error(NOTHING_LEFT);
   }
 
   return {

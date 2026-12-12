@@ -23,7 +23,10 @@ const nodes = [
 const scene = buildSceneIndex(checkoutBoard());
 let counter = 0;
 const newId = (nodeId: string) => `new-${nodeId}-${++counter}`;
-const build = (edges: Array<{ from: string; to: string; label?: string }>, extra = {}) =>
+const build = (
+  edges: Array<{ from: string; to: string; label?: string }>,
+  extra = {},
+) =>
   buildDiagramSkeleton({
     layout,
     nodes,
@@ -38,21 +41,44 @@ const build = (edges: Array<{ from: string; to: string; label?: string }>, extra
 describe("buildDiagramSkeleton", () => {
   it("offsets the layout by the origin and tags everything with the run id", () => {
     const { skeleton } = build([{ from: "a", to: "b", label: "yes" }]);
-    const shapes = skeleton.filter((s) => s.type === "rectangle" || s.type === "diamond");
+    const shapes = skeleton.filter(
+      (s) => s.type === "rectangle" || s.type === "diamond",
+    );
     expect(shapes).toHaveLength(2);
     expect(shapes[0]).toMatchObject({ x: 1000, y: 200 });
     expect(shapes[1]).toMatchObject({ x: 1300, y: 200, type: "diamond" });
     for (const s of skeleton) {
-      expect((s as { customData?: { agentRunId?: string } }).customData?.agentRunId).toBe("run-1");
+      expect(
+        (s as { customData?: { agentRunId?: string } }).customData?.agentRunId,
+      ).toBe("run-1");
     }
   });
 
   it("uses the route ELK worked out between two new shapes, moved to the origin", () => {
-    const routed = { ...layout, routes: { 0: [{ x: 140, y: 35 }, { x: 220, y: 35 }, { x: 220, y: 90 }, { x: 300, y: 90 }] } };
+    const routed = {
+      ...layout,
+      routes: {
+        0: [
+          { x: 140, y: 35 },
+          { x: 220, y: 35 },
+          { x: 220, y: 90 },
+          { x: 300, y: 90 },
+        ],
+      },
+    };
     const { skeleton } = build([{ from: "a", to: "b" }], { layout: routed });
-    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as { x: number; y: number; points: number[][] };
+    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as {
+      x: number;
+      y: number;
+      points: number[][];
+    };
     expect(arrow).toMatchObject({ x: 1140, y: 235 });
-    expect(arrow.points).toEqual([[0, 0], [80, 0], [80, 55], [160, 55]]);
+    expect(arrow.points).toEqual([
+      [0, 0],
+      [80, 0],
+      [80, 55],
+      [160, 55],
+    ]);
   });
 
   it("binds arrows between new shapes and labels them", () => {
@@ -68,8 +94,13 @@ describe("buildDiagramSkeleton", () => {
   });
 
   it("leaves the binding to an existing element for attachExistingBindings and reaches its edge", () => {
-    const { skeleton, existingBindings } = build([{ from: "a", to: toAlias("auth") }]);
-    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as Record<string, unknown>;
+    const { skeleton, existingBindings } = build([
+      { from: "a", to: toAlias("auth") },
+    ]);
+    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as Record<
+      string,
+      unknown
+    >;
     expect(arrow.end).toBeUndefined();
     expect(existingBindings).toEqual([
       { arrowId: arrow.id, side: "end", elementId: "auth" },
@@ -78,7 +109,11 @@ describe("buildDiagramSkeleton", () => {
 
   it("makes stickies yellow sticky notes", () => {
     const { skeleton } = buildDiagramSkeleton({
-      layout: { positions: { s: { x: 0, y: 0, w: 120, h: 120 } }, size: { w: 120, h: 120 }, routes: {} },
+      layout: {
+        positions: { s: { x: 0, y: 0, w: 120, h: 120 } },
+        size: { w: 120, h: 120 },
+        routes: {},
+      },
       nodes: [{ id: "s", label: "Idea", shape: "sticky" }],
       edges: [],
       origin: { x: 0, y: 0 },
@@ -93,7 +128,9 @@ describe("buildDiagramSkeleton", () => {
   });
 
   it("wraps the shapes in a titled frame when asked", () => {
-    const { skeleton } = build([{ from: "a", to: "b" }], { frame: "Signup flow" });
+    const { skeleton } = build([{ from: "a", to: "b" }], {
+      frame: "Signup flow",
+    });
     const frame = skeleton.find((s) => s.type === "frame") as unknown as {
       name: string;
       children: string[];
@@ -103,14 +140,20 @@ describe("buildDiagramSkeleton", () => {
   });
 
   it("refuses an edge to something that is neither a node nor an element on the board", () => {
-    expect(() => build([{ from: "a", to: "ghost" }])).toThrowError(/Unknown element "ghost"/);
+    expect(() => build([{ from: "a", to: "ghost" }])).toThrowError(
+      /Unknown element "ghost"/,
+    );
   });
 });
 
 describe("buildDiagramSkeleton styling", () => {
   const styled = buildDiagramSkeleton({
     layout: {
-      positions: { a: { x: 0, y: 0, w: 140, h: 70 }, b: { x: 300, y: 0, w: 140, h: 70 }, c: { x: 600, y: 0, w: 200, h: 120 } },
+      positions: {
+        a: { x: 0, y: 0, w: 140, h: 70 },
+        b: { x: 300, y: 0, w: 140, h: 70 },
+        c: { x: 600, y: 0, w: 200, h: 120 },
+      },
       size: { w: 800, h: 120 },
       routes: {},
     },
@@ -134,7 +177,11 @@ describe("buildDiagramSkeleton styling", () => {
       expect(s.roughness).toBe(0);
       expect(s.fillStyle).toBe("solid");
     }
-    expect(start).toMatchObject({ type: "ellipse", backgroundColor: "#b2f2bb", strokeColor: "#2f9e44" });
+    expect(start).toMatchObject({
+      type: "ellipse",
+      backgroundColor: "#b2f2bb",
+      strokeColor: "#2f9e44",
+    });
     expect(klass).toMatchObject({ type: "rectangle", roundness: { type: 3 } });
     expect(pick).toMatchObject({ type: "diamond", backgroundColor: "#ffc9c9" });
   });
@@ -147,8 +194,16 @@ describe("buildDiagramSkeleton styling", () => {
 
   it("gives each edge its line style and arrowheads, with straight clean lines", () => {
     const [, , , dashed, plain] = styled;
-    expect(dashed).toMatchObject({ strokeStyle: "dashed", endArrowhead: "triangle_outline", startArrowhead: null, roughness: 0 });
-    expect(plain).toMatchObject({ strokeStyle: "solid", endArrowhead: "arrow" });
+    expect(dashed).toMatchObject({
+      strokeStyle: "dashed",
+      endArrowhead: "triangle_outline",
+      startArrowhead: null,
+      roughness: 0,
+    });
+    expect(plain).toMatchObject({
+      strokeStyle: "solid",
+      endArrowhead: "arrow",
+    });
   });
 });
 
@@ -156,15 +211,29 @@ describe("attachExistingBindings", () => {
   it("binds the arrow to the existing element and records the arrow on it, without mutating the input", () => {
     const current = checkoutBoard();
     const auth = current.find((e) => e.id === "auth")!;
-    const arrow = { ...current.find((e) => e.id === "a1")!, id: "new-arrow", startBinding: null, endBinding: null };
+    const arrow = {
+      ...current.find((e) => e.id === "a1")!,
+      id: "new-arrow",
+      startBinding: null,
+      endBinding: null,
+    };
     const out = attachExistingBindings([arrow], current, [
       { arrowId: "new-arrow", side: "end", elementId: "auth" },
     ]);
-    expect((out.created[0] as unknown as { endBinding: { elementId: string } }).endBinding.elementId).toBe("auth");
+    expect(
+      (out.created[0] as unknown as { endBinding: { elementId: string } })
+        .endBinding.elementId,
+    ).toBe("auth");
     const updated = out.current.find((e) => e.id === "auth")!;
-    expect(updated.boundElements).toContainEqual({ id: "new-arrow", type: "arrow" });
+    expect(updated.boundElements).toContainEqual({
+      id: "new-arrow",
+      type: "arrow",
+    });
     expect(updated.version).toBeGreaterThan(auth.version);
-    expect(auth.boundElements).not.toContainEqual({ id: "new-arrow", type: "arrow" });
+    expect(auth.boundElements).not.toContainEqual({
+      id: "new-arrow",
+      type: "arrow",
+    });
   });
 });
 
@@ -179,7 +248,9 @@ describe("chooseOrigin", () => {
     const spot = chooseOrigin(board, size);
     const rect = { ...spot, ...size };
     const bounds = sceneBounds(board)!;
-    expect(rectsOverlap({ x: rect.x, y: rect.y, w: rect.w, h: rect.h }, bounds)).toBe(false);
+    expect(
+      rectsOverlap({ x: rect.x, y: rect.y, w: rect.w, h: rect.h }, bounds),
+    ).toBe(false);
   });
 
   it("keeps the padding of a titled frame clear of everything else", () => {
@@ -187,7 +258,12 @@ describe("chooseOrigin", () => {
     const size = { w: 400, h: 200 };
     const pad = { x: 30, top: 60, bottom: 30 };
     const spot = chooseOrigin(board, size, undefined, pad);
-    const framed = { x: spot.x - pad.x, y: spot.y - pad.top, w: size.w + pad.x * 2, h: size.h + pad.top + pad.bottom };
+    const framed = {
+      x: spot.x - pad.x,
+      y: spot.y - pad.top,
+      w: size.w + pad.x * 2,
+      h: size.h + pad.top + pad.bottom,
+    };
     expect(rectsOverlap(framed, sceneBounds(board)!)).toBe(false);
   });
 
@@ -196,9 +272,21 @@ describe("chooseOrigin", () => {
     const size = { w: 400, h: 200 };
     const pad = { x: 30, top: 60, bottom: 30 };
     const spot = chooseOrigin(board, size, "Auth Service", pad);
-    const framed = { x: spot.x - pad.x, y: spot.y - pad.top, w: size.w + pad.x * 2, h: size.h + pad.top + pad.bottom };
-    const checkout = buildSceneIndex(board).items.find((i) => i.label === "Checkout service")!;
-    const frameBox = { x: checkout.raw.x, y: checkout.raw.y, w: checkout.raw.width, h: checkout.raw.height };
+    const framed = {
+      x: spot.x - pad.x,
+      y: spot.y - pad.top,
+      w: size.w + pad.x * 2,
+      h: size.h + pad.top + pad.bottom,
+    };
+    const checkout = buildSceneIndex(board).items.find(
+      (i) => i.label === "Checkout service",
+    )!;
+    const frameBox = {
+      x: checkout.raw.x,
+      y: checkout.raw.y,
+      w: checkout.raw.width,
+      h: checkout.raw.height,
+    };
     expect(rectsOverlap(framed, frameBox)).toBe(false);
   });
 

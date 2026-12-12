@@ -1,10 +1,6 @@
 import { getBoardApi } from "../../lib/board-api";
 import type { ToolContext, ToolHandler } from "../types";
-import {
-  type BoardItem,
-  type ItemType,
-  type SceneIndex,
-} from "../utils";
+import { type BoardItem, type ItemType, type SceneIndex } from "../utils";
 
 /** The live board as a tool sees it; throws a readable error while the editor is still mounting. */
 export function readContext(): ToolContext {

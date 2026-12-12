@@ -1,5 +1,10 @@
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
-import { CLEAN, FONT_CLEAN, ROUNDED, nodeStyle } from "../../utils/diagram-style";
+import {
+  CLEAN,
+  FONT_CLEAN,
+  ROUNDED,
+  nodeStyle,
+} from "../../utils/diagram-style";
 import { FRAME_PADDING, defaultNewId } from "./diagram-skeleton";
 
 export interface SequenceParticipant {
@@ -27,7 +32,8 @@ const TAIL = 40;
 const MIN_GAP = 200;
 const LIFELINE_COLOR = "#868e96";
 
-const boxWidth = (label: string) => Math.min(240, Math.max(120, 9 * label.length + 40));
+const boxWidth = (label: string) =>
+  Math.min(240, Math.max(120, 9 * label.length + 40));
 
 /**
  * A sequence diagram as Excalidraw skeletons: participants across the top,
@@ -55,7 +61,12 @@ export function buildSequenceSkeleton(p: {
   const widths = p.participants.map((x) => boxWidth(x.label));
   const centres: number[] = [];
   p.participants.forEach((_, i) => {
-    centres.push(i === 0 ? p.origin.x + widths[0] / 2 : centres[i - 1] + Math.max(MIN_GAP, widths[i - 1] / 2 + widths[i] / 2 + 90));
+    centres.push(
+      i === 0
+        ? p.origin.x + widths[0] / 2
+        : centres[i - 1] +
+            Math.max(MIN_GAP, widths[i - 1] / 2 + widths[i] / 2 + 90),
+    );
   });
   const centreOf = new Map(p.participants.map((x, i) => [x.id, centres[i]]));
 
@@ -66,11 +77,15 @@ export function buildSequenceSkeleton(p: {
     cursor += MESSAGE_STEP + (m.kind === "self" ? SELF_EXTRA : 0);
     return y;
   });
-  const lifelineLength = cursor - lifelineTop - MESSAGE_STEP + TAIL + MESSAGE_STEP / 2;
+  const lifelineLength =
+    cursor - lifelineTop - MESSAGE_STEP + TAIL + MESSAGE_STEP / 2;
   const children: string[] = [];
 
   p.participants.forEach((part, i) => {
-    const style = nodeStyle({ kind: part.kind ?? "service", color: part.color });
+    const style = nodeStyle({
+      kind: part.kind ?? "service",
+      color: part.color,
+    });
     const id = newId(part.id);
     participantIds[part.id] = id;
     children.push(id);
@@ -101,7 +116,10 @@ export function buildSequenceSkeleton(p: {
       y: lifelineTop,
       width: 0,
       height: lifelineLength,
-      points: [[0, 0], [0, lifelineLength]],
+      points: [
+        [0, 0],
+        [0, lifelineLength],
+      ],
       roughness: 0,
       strokeWidth: 1,
       strokeStyle: "dashed",
@@ -113,15 +131,25 @@ export function buildSequenceSkeleton(p: {
   p.messages.forEach((m, i) => {
     const fromX = centreOf.get(m.from);
     const toX = centreOf.get(m.to);
-    if (fromX === undefined) throw new Error(`Unknown participant "${m.from}" in a message.`);
-    if (toX === undefined) throw new Error(`Unknown participant "${m.to}" in a message.`);
+    if (fromX === undefined)
+      throw new Error(`Unknown participant "${m.from}" in a message.`);
+    if (toX === undefined)
+      throw new Error(`Unknown participant "${m.to}" in a message.`);
     const kind = m.from === m.to ? "self" : (m.kind ?? "sync");
     const id = newId(`message${i}`);
     children.push(id);
     const points: Array<[number, number]> =
       kind === "self"
-        ? [[0, 0], [SELF_LOOP.w, 0], [SELF_LOOP.w, SELF_LOOP.h], [0, SELF_LOOP.h]]
-        : [[0, 0], [toX - fromX, 0]];
+        ? [
+            [0, 0],
+            [SELF_LOOP.w, 0],
+            [SELF_LOOP.w, SELF_LOOP.h],
+            [0, SELF_LOOP.h],
+          ]
+        : [
+            [0, 0],
+            [toX - fromX, 0],
+          ];
     skeleton.push({
       type: "arrow",
       id,
@@ -135,7 +163,9 @@ export function buildSequenceSkeleton(p: {
       startArrowhead: null,
       endArrowhead: kind === "sync" || kind === "self" ? "triangle" : "arrow",
       // A label centred on a small loop would cover it, so a self message's label sits beside the loop instead.
-      ...(m.label && kind !== "self" ? { label: { text: m.label, fontFamily: FONT_CLEAN } } : {}),
+      ...(m.label && kind !== "self"
+        ? { label: { text: m.label, fontFamily: FONT_CLEAN } }
+        : {}),
       customData: tag,
     } as unknown as ExcalidrawElementSkeleton);
     if (m.label && kind === "self") {
@@ -154,8 +184,15 @@ export function buildSequenceSkeleton(p: {
     }
   });
 
-  const selfLabelRoom = p.messages.some((m) => m.kind === "self" || m.from === m.to) ? 180 : 0;
-  const lastRight = Math.max(...p.participants.map((_, i) => centres[i] + widths[i] / 2), centres[centres.length - 1] + SELF_LOOP.w + selfLabelRoom);
+  const selfLabelRoom = p.messages.some(
+    (m) => m.kind === "self" || m.from === m.to,
+  )
+    ? 180
+    : 0;
+  const lastRight = Math.max(
+    ...p.participants.map((_, i) => centres[i] + widths[i] / 2),
+    centres[centres.length - 1] + SELF_LOOP.w + selfLabelRoom,
+  );
   const size = { w: lastRight - p.origin.x, h: HEADER_H + lifelineLength };
 
   if (p.title) {

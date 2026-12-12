@@ -11,14 +11,20 @@ export function writeContext(): ToolContext {
 }
 
 /** Puts a write's scene on the board (as one undoable step) and returns what the backend reports to the model. */
-export async function commit(result: WriteResult): Promise<Record<string, unknown>> {
+export async function commit(
+  result: WriteResult,
+): Promise<Record<string, unknown>> {
   // Loaded on demand so tool registries can be imported without a browser.
   const { CaptureUpdateAction } = await import("@excalidraw/excalidraw");
   getBoardApi().updateScene({
     elements: result.elements,
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
-  return { ...result.summary, changedIds: result.changedIds, createdIds: result.createdIds };
+  return {
+    ...result.summary,
+    changedIds: result.changedIds,
+    createdIds: result.createdIds,
+  };
 }
 
 export function makeWriteHandler<A>(

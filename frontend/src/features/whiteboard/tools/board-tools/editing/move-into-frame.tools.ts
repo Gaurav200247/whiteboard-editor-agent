@@ -7,7 +7,12 @@ import {
   type SceneIndex,
 } from "../../utils";
 import { touch } from "../../utils/touch";
-import { arrowsTouching, groupedImages, labelIdsOf, resolveTargets } from "./targets";
+import {
+  arrowsTouching,
+  groupedImages,
+  labelIdsOf,
+  resolveTargets,
+} from "./targets";
 import { commit, writeContext } from "./write-context";
 
 const INSIDE = 30;
@@ -17,7 +22,12 @@ export interface FrameDeps {
   makeFrame: (name: string, bounds: Bounds) => ExcalidrawElement;
 }
 
-const rectOf = (e: ExcalidrawElement): Bounds => ({ x: e.x, y: e.y, w: e.width, h: e.height });
+const rectOf = (e: ExcalidrawElement): Bounds => ({
+  x: e.x,
+  y: e.y,
+  w: e.width,
+  h: e.height,
+});
 
 function union(rects: Bounds[]): Bounds {
   const minX = Math.min(...rects.map((r) => r.x));
@@ -36,7 +46,8 @@ function findFrame(index: SceneIndex, ref: string) {
   const wanted = ref.trim();
   if (/^el_[0-9a-f]{8}$/.test(wanted)) {
     const hit = index.byAlias.get(wanted);
-    if (!hit || hit.type !== "frame") throw new Error(`"${wanted}" is not a frame on the board.`);
+    if (!hit || hit.type !== "frame")
+      throw new Error(`"${wanted}" is not a frame on the board.`);
     return hit;
   }
   const key = normalizeText(wanted);
@@ -95,7 +106,9 @@ export function moveIntoFrame(
         w: group.w + FRAME_PADDING.x * 2,
         h: group.h + FRAME_PADDING.top + FRAME_PADDING.bottom,
       });
-  const { dx, dy } = existing ? shiftInto(group, rectOf(target)) : { dx: 0, dy: 0 };
+  const { dx, dy } = existing
+    ? shiftInto(group, rectOf(target))
+    : { dx: 0, dy: 0 };
 
   const shapeIds = new Set(items.map((i) => i.rawId));
   const moving = new Set(shapeIds);
@@ -107,7 +120,9 @@ export function moveIntoFrame(
   for (const id of labelIdsOf(ctx.elements, new Set(inner))) moving.add(id);
 
   let elements = ctx.elements.map((e) =>
-    moving.has(e.id) ? touch(e, { frameId: target.id, x: e.x + dx, y: e.y + dy }) : e,
+    moving.has(e.id)
+      ? touch(e, { frameId: target.id, x: e.x + dx, y: e.y + dy })
+      : e,
   );
   if (!existing) {
     // A frame has to come before what it holds in the element order.
@@ -120,16 +135,35 @@ export function moveIntoFrame(
     elements,
     changedIds: items.map((i) => i.alias),
     createdIds: existing ? [] : [after.rawToAlias.get(target.id) as string],
-    summary: { frame: name, moved: items.map((i) => ({ id: i.alias, label: i.label })), skipped },
+    summary: {
+      frame: name,
+      moved: items.map((i) => ({ id: i.alias, label: i.label })),
+      skipped,
+    },
   };
 }
 
 export const moveIntoFrameTool: ToolHandler = async (args) => {
-  const { convertToExcalidrawElements } = await import("@excalidraw/excalidraw");
+  const { convertToExcalidrawElements } =
+    await import("@excalidraw/excalidraw");
   const makeFrame = (name: string, b: Bounds): ExcalidrawElement =>
     convertToExcalidrawElements(
-      [{ type: "frame", name, children: [], x: b.x, y: b.y, width: b.w, height: b.h }],
+      [
+        {
+          type: "frame",
+          name,
+          children: [],
+          x: b.x,
+          y: b.y,
+          width: b.w,
+          height: b.h,
+        },
+      ],
       { regenerateIds: true },
     )[0];
-  return commit(moveIntoFrame(writeContext(), args as { ids: string[]; frame: string }, { makeFrame }));
+  return commit(
+    moveIntoFrame(writeContext(), args as { ids: string[]; frame: string }, {
+      makeFrame,
+    }),
+  );
 };

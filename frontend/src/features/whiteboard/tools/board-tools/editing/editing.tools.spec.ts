@@ -7,13 +7,19 @@ import { disconnect } from "./disconnect.tools";
 import { moveIntoFrame } from "./move-into-frame.tools";
 import { updateElements } from "./update-elements.tools";
 
-const ctx = (elements: ExcalidrawElement[] = checkoutBoard()) => ({ elements, selectedIds: [] as string[] });
-const byId = (list: readonly ExcalidrawElement[], id: string) => list.find((e) => e.id === id) as unknown as Record<string, unknown>;
+const ctx = (elements: ExcalidrawElement[] = checkoutBoard()) => ({
+  elements,
+  selectedIds: [] as string[],
+});
+const byId = (list: readonly ExcalidrawElement[], id: string) =>
+  list.find((e) => e.id === id) as unknown as Record<string, unknown>;
 
 describe("updateElements", () => {
   it("renames a shape through its bound text, without touching the input", () => {
     const input = ctx();
-    const out = updateElements(input, { updates: [{ id: "Auth Service", label: "Identity" }] });
+    const out = updateElements(input, {
+      updates: [{ id: "Auth Service", label: "Identity" }],
+    });
     expect(byId(out.elements, "auth-text").originalText).toBe("Identity");
     expect(String(byId(out.elements, "auth-text").text)).toContain("Identity");
     expect(out.changedIds).toContain(toAlias("auth"));
@@ -21,15 +27,24 @@ describe("updateElements", () => {
   });
 
   it("wraps a long label and grows the box to fit it", () => {
-    const long = "A very long label that needs to wrap over several lines inside the box";
-    const out = updateElements(ctx(), { updates: [{ id: "Cache", label: long }] });
+    const long =
+      "A very long label that needs to wrap over several lines inside the box";
+    const out = updateElements(ctx(), {
+      updates: [{ id: "Cache", label: long }],
+    });
     expect(String(byId(out.elements, "cache-text").text)).toContain("\n");
     expect(Number(byId(out.elements, "cache").height)).toBeGreaterThan(60);
   });
 
   it("recolours a shape and makes the fill solid", () => {
     const out = updateElements(ctx(), {
-      updates: [{ id: toAlias("cache"), strokeColor: "#2f9e44", backgroundColor: "#ffec99" }],
+      updates: [
+        {
+          id: toAlias("cache"),
+          strokeColor: "#2f9e44",
+          backgroundColor: "#ffec99",
+        },
+      ],
     });
     expect(byId(out.elements, "cache")).toMatchObject({
       strokeColor: "#2f9e44",
@@ -39,7 +54,10 @@ describe("updateElements", () => {
   });
 
   it("renames a frame and a free text element", () => {
-    const scene = [...checkoutBoard(), el({ id: "note", type: "text", text: "Old", originalText: "Old" })];
+    const scene = [
+      ...checkoutBoard(),
+      el({ id: "note", type: "text", text: "Old", originalText: "Old" }),
+    ];
     const out = updateElements(ctx(scene), {
       updates: [
         { id: "Sprint retro", label: "Retro 12" },
@@ -52,13 +70,18 @@ describe("updateElements", () => {
 
   it("says so when a shape has no text to change", () => {
     const scene = [el({ id: "r", type: "rectangle" })];
-    expect(() => updateElements(ctx(scene), { updates: [{ id: toAlias("r"), label: "X" }] })).toThrowError(
-      /no text/i,
-    );
+    expect(() =>
+      updateElements(ctx(scene), {
+        updates: [{ id: toAlias("r"), label: "X" }],
+      }),
+    ).toThrowError(/no text/i);
   });
 
   it("still applies the rest of a batch when one shape has no text to rename", () => {
-    const scene = [el({ id: "empty", type: "rectangle" }), ...labelled("auth", "Auth")];
+    const scene = [
+      el({ id: "empty", type: "rectangle" }),
+      ...labelled("auth", "Auth"),
+    ];
     const out = updateElements(ctx(scene), {
       updates: [
         { id: toAlias("empty"), label: "Cache" },
@@ -73,23 +96,31 @@ describe("updateElements", () => {
   it("recolours a shape even when its rename in the same update cannot be made", () => {
     const scene = [el({ id: "empty", type: "rectangle" })];
     const out = updateElements(ctx(scene), {
-      updates: [{ id: toAlias("empty"), label: "Cache", backgroundColor: "#ffec99" }],
+      updates: [
+        { id: toAlias("empty"), label: "Cache", backgroundColor: "#ffec99" },
+      ],
     });
     expect(byId(out.elements, "empty").backgroundColor).toBe("#ffec99");
     expect(out.summary.cannotLabel).toEqual([toAlias("empty")]);
   });
 
   it("changes the line style of an element", () => {
-    const out = updateElements(ctx(), { updates: [{ id: "Cache", strokeStyle: "dashed" }] });
+    const out = updateElements(ctx(), {
+      updates: [{ id: "Cache", strokeStyle: "dashed" }],
+    });
     expect(byId(out.elements, "cache").strokeStyle).toBe("dashed");
   });
 
   it("makes an element and its label look clean or sketchy", () => {
     const scene = [...labelled("a", "Auth", { roughness: 2 })];
-    const clean = updateElements(ctx(scene), { updates: [{ id: "Auth", look: "clean" }] });
+    const clean = updateElements(ctx(scene), {
+      updates: [{ id: "Auth", look: "clean" }],
+    });
     expect(byId(clean.elements, "a").roughness).toBe(0);
     expect(byId(clean.elements, "a-text").fontFamily).toBe(2);
-    const sketch = updateElements(ctx(clean.elements as typeof scene), { updates: [{ id: "Auth", look: "sketch" }] });
+    const sketch = updateElements(ctx(clean.elements as typeof scene), {
+      updates: [{ id: "Auth", look: "sketch" }],
+    });
     expect(byId(sketch.elements, "a").roughness).toBe(1);
     expect(byId(sketch.elements, "a-text").fontFamily).toBe(5);
   });
@@ -106,9 +137,9 @@ describe("updateElements", () => {
   });
 
   it("fails when none of the elements are on the board any more", () => {
-    expect(() => updateElements(ctx(), { updates: [{ id: toAlias("gone"), label: "X" }] })).toThrowError(
-      /None of those elements/,
-    );
+    expect(() =>
+      updateElements(ctx(), { updates: [{ id: toAlias("gone"), label: "X" }] }),
+    ).toThrowError(/None of those elements/);
   });
 });
 
@@ -119,7 +150,9 @@ describe("deleteElements", () => {
       expect(byId(out.elements, id).isDeleted, id).toBe(true);
     }
     expect(byId(out.elements, "a2").isDeleted).toBe(false);
-    expect(out.changedIds).toEqual(expect.arrayContaining([toAlias("cache"), toAlias("a7")]));
+    expect(out.changedIds).toEqual(
+      expect.arrayContaining([toAlias("cache"), toAlias("a7")]),
+    );
   });
 
   it("deletes the live elements and reports stale ids", () => {
@@ -129,7 +162,9 @@ describe("deleteElements", () => {
   });
 
   it("fails when everything asked for is already gone", () => {
-    expect(() => deleteElements(ctx(), { ids: [toAlias("nope")] })).toThrowError(/None of those elements/);
+    expect(() =>
+      deleteElements(ctx(), { ids: [toAlias("nope")] }),
+    ).toThrowError(/None of those elements/);
   });
 
   it("deletes only a frame, and leaves what was inside it", () => {
@@ -141,20 +176,50 @@ describe("deleteElements", () => {
 
   it("forgets deleted arrows on the elements that stay", () => {
     const scene = [
-      ...labelled("a", "A", { boundElements: [{ id: "ar", type: "arrow" }, { id: "a-text", type: "text" }] }),
-      ...labelled("b", "B", { boundElements: [{ id: "ar", type: "arrow" }, { id: "b-text", type: "text" }] }),
+      ...labelled("a", "A", {
+        boundElements: [
+          { id: "ar", type: "arrow" },
+          { id: "a-text", type: "text" },
+        ],
+      }),
+      ...labelled("b", "B", {
+        boundElements: [
+          { id: "ar", type: "arrow" },
+          { id: "b-text", type: "text" },
+        ],
+      }),
       ...link("ar", "a", "b"),
     ];
     const out = deleteElements(ctx(scene), { ids: ["B"] });
-    expect(byId(out.elements, "a").boundElements).toEqual([{ id: "a-text", type: "text" }]);
+    expect(byId(out.elements, "a").boundElements).toEqual([
+      { id: "a-text", type: "text" },
+    ]);
   });
 });
 
 describe("disconnect", () => {
   const scene = () => [
-    ...labelled("gw", "API Gateway", { boundElements: [{ id: "x1", type: "arrow" }, { id: "x2", type: "arrow" }, { id: "x3", type: "arrow" }, { id: "gw-text", type: "text" }] }),
-    ...labelled("cache", "Cache", { boundElements: [{ id: "x1", type: "arrow" }, { id: "x2", type: "arrow" }, { id: "cache-text", type: "text" }] }),
-    ...labelled("auth", "Auth", { boundElements: [{ id: "x3", type: "arrow" }, { id: "auth-text", type: "text" }] }),
+    ...labelled("gw", "API Gateway", {
+      boundElements: [
+        { id: "x1", type: "arrow" },
+        { id: "x2", type: "arrow" },
+        { id: "x3", type: "arrow" },
+        { id: "gw-text", type: "text" },
+      ],
+    }),
+    ...labelled("cache", "Cache", {
+      boundElements: [
+        { id: "x1", type: "arrow" },
+        { id: "x2", type: "arrow" },
+        { id: "cache-text", type: "text" },
+      ],
+    }),
+    ...labelled("auth", "Auth", {
+      boundElements: [
+        { id: "x3", type: "arrow" },
+        { id: "auth-text", type: "text" },
+      ],
+    }),
     ...link("x1", "gw", "cache", "reads"),
     ...link("x2", "cache", "gw"),
     ...link("x3", "gw", "auth"),
@@ -162,30 +227,50 @@ describe("disconnect", () => {
 
   it("removes the arrows between the two elements in either direction and nothing else", () => {
     const out = disconnect(ctx(scene()), { from: "API Gateway", to: "Cache" });
-    for (const id of ["x1", "x1-text", "x2"]) expect(byId(out.elements, id).isDeleted, id).toBe(true);
+    for (const id of ["x1", "x1-text", "x2"])
+      expect(byId(out.elements, id).isDeleted, id).toBe(true);
     expect(byId(out.elements, "x3").isDeleted).toBe(false);
     expect(byId(out.elements, "gw").boundElements).toEqual([
       { id: "x3", type: "arrow" },
       { id: "gw-text", type: "text" },
     ]);
-    expect(out.changedIds).toEqual(expect.arrayContaining([toAlias("x1"), toAlias("x2")]));
+    expect(out.changedIds).toEqual(
+      expect.arrayContaining([toAlias("x1"), toAlias("x2")]),
+    );
   });
 
   it("says so when the two are not connected", () => {
-    expect(() => disconnect(ctx(scene()), { from: "Cache", to: "Auth" })).toThrowError(/No arrow between/);
+    expect(() =>
+      disconnect(ctx(scene()), { from: "Cache", to: "Auth" }),
+    ).toThrowError(/No arrow between/);
   });
 });
 
 describe("moveIntoFrame", () => {
-  const makeFrame = (name: string, b: { x: number; y: number; w: number; h: number }) =>
-    el({ id: "new-frame", type: "frame", name, x: b.x, y: b.y, width: b.w, height: b.h });
+  const makeFrame = (
+    name: string,
+    b: { x: number; y: number; w: number; h: number },
+  ) =>
+    el({
+      id: "new-frame",
+      type: "frame",
+      name,
+      x: b.x,
+      y: b.y,
+      width: b.w,
+      height: b.h,
+    });
 
   it("creates a frame around the elements when given a new name, placed before them", () => {
     const scene = [
       ...labelled("a", "A", { x: 1000, y: 1000 }),
       ...labelled("b", "B", { x: 1200, y: 1100 }),
     ];
-    const out = moveIntoFrame(ctx(scene), { ids: ["A", "B"], frame: "Data" }, { makeFrame });
+    const out = moveIntoFrame(
+      ctx(scene),
+      { ids: ["A", "B"], frame: "Data" },
+      { makeFrame },
+    );
     expect(byId(out.elements, "a").frameId).toBe("new-frame");
     expect(byId(out.elements, "b").frameId).toBe("new-frame");
     expect(byId(out.elements, "a-text").frameId).toBe("new-frame");
@@ -201,10 +286,22 @@ describe("moveIntoFrame", () => {
 
   it("moves elements that are outside an existing frame inside it, bound text with them", () => {
     const scene = [
-      el({ id: "box", type: "frame", name: "Box", x: 0, y: 0, width: 500, height: 300 }),
+      el({
+        id: "box",
+        type: "frame",
+        name: "Box",
+        x: 0,
+        y: 0,
+        width: 500,
+        height: 300,
+      }),
       ...labelled("x", "X", { x: 1000, y: 1000, width: 100, height: 60 }),
     ];
-    const out = moveIntoFrame(ctx(scene), { ids: ["X"], frame: "Box" }, { makeFrame });
+    const out = moveIntoFrame(
+      ctx(scene),
+      { ids: ["X"], frame: "Box" },
+      { makeFrame },
+    );
     const x = byId(out.elements, "x");
     expect(x.frameId).toBe("box");
     expect(Number(x.x)).toBeGreaterThanOrEqual(0);
@@ -216,23 +313,59 @@ describe("moveIntoFrame", () => {
 
   it("does not move elements that are already inside the frame", () => {
     const scene = [
-      el({ id: "box", type: "frame", name: "Box", x: 0, y: 0, width: 500, height: 300 }),
+      el({
+        id: "box",
+        type: "frame",
+        name: "Box",
+        x: 0,
+        y: 0,
+        width: 500,
+        height: 300,
+      }),
       ...labelled("x", "X", { x: 50, y: 50 }),
     ];
-    const out = moveIntoFrame(ctx(scene), { ids: ["X"], frame: "Box" }, { makeFrame });
-    expect(byId(out.elements, "x")).toMatchObject({ x: 50, y: 50, frameId: "box" });
+    const out = moveIntoFrame(
+      ctx(scene),
+      { ids: ["X"], frame: "Box" },
+      { makeFrame },
+    );
+    expect(byId(out.elements, "x")).toMatchObject({
+      x: 50,
+      y: 50,
+      frameId: "box",
+    });
   });
 
   it("refuses to put a frame inside a frame", () => {
-    expect(() => moveIntoFrame(ctx(), { ids: ["Sprint retro"], frame: "Checkout service" }, { makeFrame })).toThrowError(
-      /frame/i,
-    );
+    expect(() =>
+      moveIntoFrame(
+        ctx(),
+        { ids: ["Sprint retro"], frame: "Checkout service" },
+        { makeFrame },
+      ),
+    ).toThrowError(/frame/i);
   });
 
   it("refuses a frame name that two frames share, listing both, instead of picking one", () => {
     const scene = [
-      el({ id: "f1", type: "frame", name: "API", x: 0, y: 0, width: 400, height: 300 }),
-      el({ id: "f2", type: "frame", name: "API", x: 900, y: 0, width: 400, height: 300 }),
+      el({
+        id: "f1",
+        type: "frame",
+        name: "API",
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 300,
+      }),
+      el({
+        id: "f2",
+        type: "frame",
+        name: "API",
+        x: 900,
+        y: 0,
+        width: 400,
+        height: 300,
+      }),
       ...labelled("x", "X", { x: 2000, y: 2000 }),
     ];
     try {
@@ -247,12 +380,23 @@ describe("moveIntoFrame", () => {
   });
 
   it("refuses an id that is not a frame, rather than creating a frame titled with that id", () => {
-    const scene = [...labelled("x", "X", { x: 2000, y: 2000 }), ...labelled("box", "Box")];
-    expect(() => moveIntoFrame(ctx(scene), { ids: ["X"], frame: toAlias("box") }, { makeFrame })).toThrowError(
-      /not a frame/,
-    );
-    expect(() => moveIntoFrame(ctx(scene), { ids: ["X"], frame: toAlias("gone") }, { makeFrame })).toThrowError(
-      /not a frame/,
-    );
+    const scene = [
+      ...labelled("x", "X", { x: 2000, y: 2000 }),
+      ...labelled("box", "Box"),
+    ];
+    expect(() =>
+      moveIntoFrame(
+        ctx(scene),
+        { ids: ["X"], frame: toAlias("box") },
+        { makeFrame },
+      ),
+    ).toThrowError(/not a frame/);
+    expect(() =>
+      moveIntoFrame(
+        ctx(scene),
+        { ids: ["X"], frame: toAlias("gone") },
+        { makeFrame },
+      ),
+    ).toThrowError(/not a frame/);
   });
 });

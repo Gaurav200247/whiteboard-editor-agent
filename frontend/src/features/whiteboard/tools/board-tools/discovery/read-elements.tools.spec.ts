@@ -20,7 +20,9 @@ describe("readElements", () => {
 
   it("reports connected elements for each one", () => {
     const [orders] = readElements(ctx, { ids: ["Orders Service"] }).elements;
-    expect(orders.boundTo.sort()).toEqual([toAlias("gw"), toAlias("odb")].sort());
+    expect(orders.boundTo.sort()).toEqual(
+      [toAlias("gw"), toAlias("odb")].sort(),
+    );
   });
 
   it("lists ids that are not on the board instead of failing", () => {
@@ -35,9 +37,24 @@ describe("readElements", () => {
   });
 
   it("refuses an ambiguous label rather than guessing", () => {
-    const twice = [...checkoutBoard(), ...checkoutBoard().filter((e) => e.id === "auth" || e.id === "auth-text").map((e) => ({ ...e, id: `${e.id}2`, containerId: e.id === "auth-text" ? "auth2" : undefined }) as typeof e)];
-    expect(() => readElements({ elements: twice, selectedIds: [] }, { ids: ["Auth Service"] })).toThrowError(
-      /ambiguous/,
-    );
+    const twice = [
+      ...checkoutBoard(),
+      ...checkoutBoard()
+        .filter((e) => e.id === "auth" || e.id === "auth-text")
+        .map(
+          (e) =>
+            ({
+              ...e,
+              id: `${e.id}2`,
+              containerId: e.id === "auth-text" ? "auth2" : undefined,
+            }) as typeof e,
+        ),
+    ];
+    expect(() =>
+      readElements(
+        { elements: twice, selectedIds: [] },
+        { ids: ["Auth Service"] },
+      ),
+    ).toThrowError(/ambiguous/);
   });
 });

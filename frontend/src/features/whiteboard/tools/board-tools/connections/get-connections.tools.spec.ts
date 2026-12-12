@@ -14,7 +14,9 @@ describe("getConnections", () => {
 
   it("spells out the direction of every arrow so it cannot be misread", () => {
     const out = getConnections(ctx, { element: "Payments DB" });
-    expect(out.incoming.map((c) => c.arrow)).toEqual(["Payments Service → Payments DB"]);
+    expect(out.incoming.map((c) => c.arrow)).toEqual([
+      "Payments Service → Payments DB",
+    ]);
     expect(out.outgoing).toEqual([]);
     const gw = getConnections(ctx, { element: "API Gateway" });
     expect(gw.outgoing.map((c) => c.arrow)).toContain("API Gateway → Cache");
@@ -22,10 +24,15 @@ describe("getConnections", () => {
 
   it("includes arrow labels", () => {
     const out = getConnections(ctx, { element: "Cache" });
-    expect(out.incoming[0]).toMatchObject({ fromLabel: "API Gateway", label: "reads" });
+    expect(out.incoming[0]).toMatchObject({
+      fromLabel: "API Gateway",
+      label: "reads",
+    });
   });
 
   it("fails clearly for an element that is not on the board", () => {
-    expect(() => getConnections(ctx, { element: "Billing" })).toThrowError(/No element "Billing"/);
+    expect(() => getConnections(ctx, { element: "Billing" })).toThrowError(
+      /No element "Billing"/,
+    );
   });
 });

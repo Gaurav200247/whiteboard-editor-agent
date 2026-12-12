@@ -1,6 +1,10 @@
 import type { ToolContext } from "../../types";
 import { buildSceneIndex, normalizeText } from "../../utils";
-import { makeReadHandler, summarize, type ElementSummary } from "../read-context";
+import {
+  makeReadHandler,
+  summarize,
+  type ElementSummary,
+} from "../read-context";
 
 const MAX_LISTED = 50;
 
@@ -15,7 +19,10 @@ export function findText(
         normalizeText(i.label).includes(wanted),
       )
     : [];
-  return { total: found.length, elements: found.slice(0, MAX_LISTED).map(summarize) };
+  return {
+    total: found.length,
+    elements: found.slice(0, MAX_LISTED).map(summarize),
+  };
 }
 
 export const findTextTool = makeReadHandler(findText);

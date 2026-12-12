@@ -25,7 +25,9 @@ describe("board tool registry", () => {
   });
 
   it("answers an unknown tool with an error object instead of throwing", async () => {
-    expect(await runBoardTool("nope", {})).toEqual({ error: expect.stringContaining("nope") as string });
+    expect(await runBoardTool("nope", {})).toEqual({
+      error: expect.stringContaining("nope") as string,
+    });
   });
 
   it("turns a failing tool into an error object, e.g. while the board is still loading", async () => {

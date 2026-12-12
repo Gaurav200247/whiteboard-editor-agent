@@ -35,7 +35,10 @@ export const BOARD_TOOLS: Record<string, ToolHandler> = {
 };
 
 /** Runs a tool by name. Never throws: a failure comes back as `{ error }`, the shape the backend expects. */
-export async function runBoardTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+export async function runBoardTool(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<unknown> {
   const handler = BOARD_TOOLS[name];
   if (!handler) return { error: `Unknown tool "${name}".` };
   try {

@@ -24,7 +24,8 @@ export interface DescribeBoardResult {
 export function describeBoard(ctx: ToolContext): DescribeBoardResult {
   const index = buildSceneIndex(ctx.elements);
   const counts: Partial<Record<ItemType, number>> = {};
-  for (const item of index.items) counts[item.type] = (counts[item.type] ?? 0) + 1;
+  for (const item of index.items)
+    counts[item.type] = (counts[item.type] ?? 0) + 1;
 
   const listable = index.items.filter(
     (i) => i.type !== "arrow" && i.type !== "line" && i.type !== "frame",
@@ -37,7 +38,9 @@ export function describeBoard(ctx: ToolContext): DescribeBoardResult {
       id: f.alias,
       name: f.label,
       count: index.items.filter(
-        (i) => i.type !== "frame" && (i.raw as { frameId?: string | null }).frameId === f.rawId,
+        (i) =>
+          i.type !== "frame" &&
+          (i.raw as { frameId?: string | null }).frameId === f.rawId,
       ).length,
     })),
     elements: shown.map((i) => ({
@@ -47,7 +50,9 @@ export function describeBoard(ctx: ToolContext): DescribeBoardResult {
       frame: i.frame,
       color: colorName(i.color),
     })),
-    ...(listable.length > shown.length ? { more: listable.length - shown.length } : {}),
+    ...(listable.length > shown.length
+      ? { more: listable.length - shown.length }
+      : {}),
     connections: index.arrows.length,
     ...(index.items.length === 0 ? { note: "The board is empty." } : {}),
   };

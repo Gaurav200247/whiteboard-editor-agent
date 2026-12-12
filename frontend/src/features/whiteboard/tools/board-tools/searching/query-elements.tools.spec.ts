@@ -4,7 +4,8 @@ import { findText } from "./find-text.tools";
 import { queryElements } from "./query-elements.tools";
 
 const ctx = { elements: checkoutBoard(), selectedIds: [] as string[] };
-const labels = (r: { elements: Array<{ label: string }> }) => r.elements.map((e) => e.label).sort();
+const labels = (r: { elements: Array<{ label: string }> }) =>
+  r.elements.map((e) => e.label).sort();
 
 describe("queryElements", () => {
   it("matches any of several text values", () => {
@@ -14,7 +15,9 @@ describe("queryElements", () => {
   });
 
   it("ignores case and dashes when matching text", () => {
-    expect(labels(queryElements(ctx, { text: "orders-db" }))).toEqual(["Orders DB"]);
+    expect(labels(queryElements(ctx, { text: "orders-db" }))).toEqual([
+      "Orders DB",
+    ]);
   });
 
   it("filters by type and frame", () => {
@@ -27,15 +30,16 @@ describe("queryElements", () => {
   });
 
   it("finds what an element is connected to", () => {
-    expect(labels(queryElements(ctx, { connectedTo: "Orders Service" }))).toEqual([
-      "API Gateway",
-      "Orders DB",
-    ]);
+    expect(
+      labels(queryElements(ctx, { connectedTo: "Orders Service" })),
+    ).toEqual(["API Gateway", "Orders DB"]);
   });
 
   it("lists arrows only when asked for the arrow type", () => {
     expect(queryElements(ctx, { type: "arrow" }).total).toBe(7);
-    expect(queryElements(ctx, {}).elements.some((e) => e.type === "arrow")).toBe(false);
+    expect(
+      queryElements(ctx, {}).elements.some((e) => e.type === "arrow"),
+    ).toBe(false);
   });
 
   it("reports the real total when the list is limited", () => {
@@ -47,7 +51,9 @@ describe("queryElements", () => {
   it("suggests near labels when an exact match finds nothing", () => {
     const out = queryElements(ctx, { text: "payments", match: "equals" });
     expect(out.total).toBe(0);
-    expect(out.suggestions).toEqual(expect.arrayContaining(["Payments Service", "Payments DB"]));
+    expect(out.suggestions).toEqual(
+      expect.arrayContaining(["Payments Service", "Payments DB"]),
+    );
   });
 
   it("gives an empty suggestion list when nothing is close", () => {
@@ -60,7 +66,11 @@ describe("queryElements", () => {
 describe("findText", () => {
   it("returns every element whose label contains the text, arrows included", () => {
     const out = findText(ctx, { text: "payments" });
-    expect(labels(out)).toEqual(["Add retry to payments", "Payments DB", "Payments Service"]);
+    expect(labels(out)).toEqual([
+      "Add retry to payments",
+      "Payments DB",
+      "Payments Service",
+    ]);
     expect(out.total).toBe(3);
     expect(findText(ctx, { text: "reads" }).elements[0].type).toBe("arrow");
   });

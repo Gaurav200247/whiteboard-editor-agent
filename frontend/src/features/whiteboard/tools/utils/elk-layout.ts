@@ -28,16 +28,25 @@ const HEIGHT = 70;
 const STICKY_SIZE = 120;
 
 /** A box big enough for its label; stickies are square. */
-export function nodeSize(node: Pick<LayoutNode, "label" | "shape"> & { icon?: boolean }): { w: number; h: number } {
+export function nodeSize(
+  node: Pick<LayoutNode, "label" | "shape"> & { icon?: boolean },
+): { w: number; h: number } {
   if (node.shape === "sticky") return { w: STICKY_SIZE, h: STICKY_SIZE };
   // A label may span lines (a class box lists its members): width follows the longest, height the count.
   const lines = node.label.split("\n");
   const longest = Math.max(...lines.map((l) => l.length));
-  const w = Math.min(MAX_WIDTH, Math.max(node.icon ? 150 : MIN_WIDTH, 9 * longest + 40));
+  const w = Math.min(
+    MAX_WIDTH,
+    Math.max(node.icon ? 150 : MIN_WIDTH, 9 * longest + 40),
+  );
   // A card with an icon stacks the icon over the label.
-  const h = node.icon ? 84 + lines.length * 22 : Math.max(HEIGHT, lines.length * 26 + 24);
+  const h = node.icon
+    ? 84 + lines.length * 22
+    : Math.max(HEIGHT, lines.length * 26 + 24);
   // A diamond needs more room around its text.
-  return node.shape === "diamond" ? { w: Math.round(w * 1.25), h: Math.max(100, h) } : { w, h };
+  return node.shape === "diamond"
+    ? { w: Math.round(w * 1.25), h: Math.max(100, h) }
+    : { w, h };
 }
 
 // Beyond this many nodes a long chain wraps into rows aiming for a screen-like shape, rather than one endless strip.
@@ -80,7 +89,9 @@ export async function runLayout(
     },
     children: nodes.map((n) => ({ id: n.id, ...toElkSize(nodeSize(n)) })),
     edges: edges.flatMap((e, i) =>
-      ids.has(e.from) && ids.has(e.to) ? [{ id: `e${i}`, sources: [e.from], targets: [e.to] }] : [],
+      ids.has(e.from) && ids.has(e.to)
+        ? [{ id: `e${i}`, sources: [e.from], targets: [e.to] }]
+        : [],
     ),
   };
   const result = await elk.layout(graph);
@@ -98,15 +109,26 @@ export async function runLayout(
   for (const edge of result.edges ?? []) {
     const section = edge.sections?.[0];
     if (!section) continue;
-    routes[Number(edge.id.slice(1))] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map((p) => ({
+    routes[Number(edge.id.slice(1))] = [
+      section.startPoint,
+      ...(section.bendPoints ?? []),
+      section.endPoint,
+    ].map((p) => ({
       x: p.x,
       y: p.y,
     }));
   }
-  return { positions, size: { w: result.width ?? 0, h: result.height ?? 0 }, routes };
+  return {
+    positions,
+    size: { w: result.width ?? 0, h: result.height ?? 0 },
+    routes,
+  };
 }
 
-const toElkSize = (s: { w: number; h: number }) => ({ width: s.w, height: s.h });
+const toElkSize = (s: { w: number; h: number }) => ({
+  width: s.w,
+  height: s.h,
+});
 
 /** The start and end of a straight arrow between two boxes, on the sides that face each other. */
 export function connectRects(
@@ -138,7 +160,9 @@ export interface Point {
  */
 export function routePoints(a: Bounds, b: Bounds): Point[] {
   const { start, end } = connectRects(a, b);
-  const horizontal = Math.abs(b.x + b.w / 2 - (a.x + a.w / 2)) >= Math.abs(b.y + b.h / 2 - (a.y + a.h / 2));
+  const horizontal =
+    Math.abs(b.x + b.w / 2 - (a.x + a.w / 2)) >=
+    Math.abs(b.y + b.h / 2 - (a.y + a.h / 2));
   if (horizontal) {
     if (Math.abs(start.y - end.y) < 1) return [start, end];
     const midX = (start.x + end.x) / 2;
@@ -187,13 +211,18 @@ export async function layoutGraph(
   edges: LayoutEdge[],
   direction: "right" | "down",
 ): Promise<Layout> {
-  if (nodes.length <= WRAP_FROM_NODES) return runLayout(nodes, edges, direction, false);
-  if (edges.length <= nodes.length * SPARSE_EDGES_PER_NODE) return runLayout(nodes, edges, direction, true);
+  if (nodes.length <= WRAP_FROM_NODES)
+    return runLayout(nodes, edges, direction, false);
+  if (edges.length <= nodes.length * SPARSE_EDGES_PER_NODE)
+    return runLayout(nodes, edges, direction, true);
 
   const other = direction === "right" ? "down" : "right";
   const [asked, alternative] = await Promise.all([
     runLayout(nodes, edges, direction, false),
     runLayout(nodes, edges, other, false),
   ]);
-  return distanceFromScreenShape(alternative.size) < distanceFromScreenShape(asked.size) ? alternative : asked;
+  return distanceFromScreenShape(alternative.size) <
+    distanceFromScreenShape(asked.size)
+    ? alternative
+    : asked;
 }

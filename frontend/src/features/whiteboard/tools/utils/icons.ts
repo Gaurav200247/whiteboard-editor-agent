@@ -110,8 +110,13 @@ export interface IconFile {
 /** An icon rendered as an SVG image in the given colour, ready to be stored as a board file. */
 export function iconFile(name: string, color: string): IconFile {
   const Icon = ICONS[name];
-  if (!Icon) throw new Error(`"${name}" is not an icon. Use one of: ${ICON_NAMES.join(", ")}.`);
-  const svg = renderToStaticMarkup(createElement(Icon, { size: 96, color, strokeWidth: 1.6 }));
+  if (!Icon)
+    throw new Error(
+      `"${name}" is not an icon. Use one of: ${ICON_NAMES.join(", ")}.`,
+    );
+  const svg = renderToStaticMarkup(
+    createElement(Icon, { size: 96, color, strokeWidth: 1.6 }),
+  );
   return {
     // One file per icon and colour, however many nodes use it.
     id: `icon-${name}-${color.replace("#", "")}`,

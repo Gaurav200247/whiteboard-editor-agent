@@ -36,7 +36,13 @@ export function labelled(
       boundElements: [{ id: textId, type: "text" }],
       ...extra,
     }),
-    el({ id: textId, type: "text", containerId: id, text: label, originalText: label }),
+    el({
+      id: textId,
+      type: "text",
+      containerId: id,
+      text: label,
+      originalText: label,
+    }),
   ];
 }
 
@@ -47,9 +53,22 @@ export function labelled(
  */
 export function checkoutScene(): ExcalidrawElement[] {
   return [
-    el({ id: "f1", type: "frame", name: "Checkout service", x: -20, y: -20, width: 500, height: 200 }),
+    el({
+      id: "f1",
+      type: "frame",
+      name: "Checkout service",
+      x: -20,
+      y: -20,
+      width: 500,
+      height: 200,
+    }),
     ...labelled("api1", "API", { frameId: "f1", x: 0, y: 0 }),
-    ...labelled("auth", "Auth Service", { frameId: "f1", x: 300, y: 0, backgroundColor: "#2f9e44" }),
+    ...labelled("auth", "Auth Service", {
+      frameId: "f1",
+      x: 300,
+      y: 0,
+      backgroundColor: "#2f9e44",
+    }),
     el({
       id: "arrow1",
       type: "arrow",
@@ -62,7 +81,13 @@ export function checkoutScene(): ExcalidrawElement[] {
       startBinding: { elementId: "api1", focus: 0, gap: 4 },
       endBinding: { elementId: "auth", focus: 0, gap: 4 },
     }),
-    el({ id: "arrow1-text", type: "text", containerId: "arrow1", text: "calls", originalText: "calls" }),
+    el({
+      id: "arrow1-text",
+      type: "text",
+      containerId: "arrow1",
+      text: "calls",
+      originalText: "calls",
+    }),
     ...labelled("api2", "API", { x: 0, y: 400 }),
     el({ id: "gone", type: "rectangle", isDeleted: true, x: 800, y: 0 }),
   ];
@@ -86,7 +111,16 @@ export function link(
     ...extra,
   });
   return label
-    ? [arrow, el({ id: textId, type: "text", containerId: id, text: label, originalText: label })]
+    ? [
+        arrow,
+        el({
+          id: textId,
+          type: "text",
+          containerId: id,
+          text: label,
+          originalText: label,
+        }),
+      ]
     : [arrow];
 }
 
@@ -95,7 +129,11 @@ export function checkoutBoard(): ExcalidrawElement[] {
   const inCheckout = { frameId: "f-checkout" };
   const inRetro = { frameId: "f-retro" };
   const sticky = (id: string, label: string) =>
-    labelled(id, label, { ...inRetro, backgroundColor: "#ffec99", customData: { kind: "sticky" } });
+    labelled(id, label, {
+      ...inRetro,
+      backgroundColor: "#ffec99",
+      customData: { kind: "sticky" },
+    });
   return [
     el({ id: "f-checkout", type: "frame", name: "Checkout service" }),
     el({ id: "f-retro", type: "frame", name: "Sprint retro" }),

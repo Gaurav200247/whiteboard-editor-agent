@@ -11,7 +11,11 @@ type Loose = Record<string, unknown>;
 describe("nodeSize with an icon", () => {
   it("makes room for the icon above the label", () => {
     const plain = nodeSize({ label: "Database", shape: "rectangle" });
-    const withIcon = nodeSize({ label: "Database", shape: "rectangle", icon: true });
+    const withIcon = nodeSize({
+      label: "Database",
+      shape: "rectangle",
+      icon: true,
+    });
     expect(withIcon.h).toBeGreaterThanOrEqual(100);
     expect(withIcon.h).toBeGreaterThan(plain.h);
     expect(withIcon.w).toBeGreaterThanOrEqual(150);
@@ -22,7 +26,10 @@ describe("a node with an icon", () => {
   const empty = buildSceneIndex([]);
   const built = buildDiagramSkeleton({
     layout: {
-      positions: { a: { x: 0, y: 0, w: 160, h: 110 }, b: { x: 300, y: 0, w: 140, h: 70 } },
+      positions: {
+        a: { x: 0, y: 0, w: 160, h: 110 },
+        b: { x: 300, y: 0, w: 140, h: 70 },
+      },
       size: { w: 440, h: 110 },
       routes: {},
     },
@@ -43,15 +50,25 @@ describe("a node with an icon", () => {
   it("puts a tinted image inside the top of the card, and the label at the bottom", () => {
     expect(image).toBeDefined();
     expect(image.x as number).toBeGreaterThan(card.x as number);
-    expect((image.x as number) + (image.width as number)).toBeLessThan((card.x as number) + (card.width as number));
+    expect((image.x as number) + (image.width as number)).toBeLessThan(
+      (card.x as number) + (card.width as number),
+    );
     expect(image.y as number).toBeGreaterThanOrEqual(card.y as number);
-    expect((image.y as number) + (image.height as number)).toBeLessThan((card.y as number) + (card.height as number) * 0.75);
-    expect((card.label as { verticalAlign: string }).verticalAlign).toBe("bottom");
+    expect((image.y as number) + (image.height as number)).toBeLessThan(
+      (card.y as number) + (card.height as number) * 0.75,
+    );
+    expect((card.label as { verticalAlign: string }).verticalAlign).toBe(
+      "bottom",
+    );
   });
 
   it("groups the image with its card so they move together, and tags both with the run", () => {
-    expect((card.groupIds as string[])[0]).toBe((image.groupIds as string[])[0]);
-    expect((image.customData as { agentRunId: string }).agentRunId).toBe("run-1");
+    expect((card.groupIds as string[])[0]).toBe(
+      (image.groupIds as string[])[0],
+    );
+    expect((image.customData as { agentRunId: string }).agentRunId).toBe(
+      "run-1",
+    );
   });
 
   it("marks the image as an icon, so the agent leaves it to its card", () => {
@@ -67,13 +84,19 @@ describe("a node with an icon", () => {
   it("leaves a node without an icon as a plain box with a centred label", () => {
     const plain = sk.find((s) => s.id === "id-b") as Loose;
     expect(plain.groupIds).toBeUndefined();
-    expect((plain.label as { verticalAlign?: string }).verticalAlign).toBeUndefined();
+    expect(
+      (plain.label as { verticalAlign?: string }).verticalAlign,
+    ).toBeUndefined();
   });
 
   it("refuses an unknown icon by name", () => {
     expect(() =>
       buildDiagramSkeleton({
-        layout: { positions: { a: { x: 0, y: 0, w: 160, h: 110 } }, size: { w: 160, h: 110 }, routes: {} },
+        layout: {
+          positions: { a: { x: 0, y: 0, w: 160, h: 110 } },
+          size: { w: 160, h: 110 },
+          routes: {},
+        },
         nodes: [{ id: "a", label: "X", icon: "unicorn" }],
         edges: [],
         origin: { x: 0, y: 0 },
@@ -86,13 +109,39 @@ describe("a node with an icon", () => {
 
 describe("icon images next to the agent's view of the board", () => {
   const scene = () => [
-    ...labelled("card", "Database", { groupIds: ["g1"], x: 0, y: 0, width: 160, height: 110 }),
-    el({ id: "img", type: "image", groupIds: ["g1"], x: 56, y: 12, width: 44, height: 44 }),
+    ...labelled("card", "Database", {
+      groupIds: ["g1"],
+      x: 0,
+      y: 0,
+      width: 160,
+      height: 110,
+    }),
+    el({
+      id: "img",
+      type: "image",
+      groupIds: ["g1"],
+      x: 56,
+      y: 12,
+      width: 44,
+      height: 44,
+    }),
     ...labelled("other", "Cache", { groupIds: ["g2"], x: 400, y: 0 }),
-    el({ id: "img2", type: "image", groupIds: ["g2"], x: 440, y: 12, width: 44, height: 44 }),
+    el({
+      id: "img2",
+      type: "image",
+      groupIds: ["g2"],
+      x: 440,
+      y: 12,
+      width: 44,
+      height: 44,
+    }),
   ];
-  const ctx = (elements = scene()) => ({ elements, selectedIds: [] as string[] });
-  const byId = (list: readonly unknown[], id: string) => (list as Loose[]).find((e) => e.id === id) as Loose;
+  const ctx = (elements = scene()) => ({
+    elements,
+    selectedIds: [] as string[],
+  });
+  const byId = (list: readonly unknown[], id: string) =>
+    (list as Loose[]).find((e) => e.id === id) as Loose;
 
   it("does not list icon images as elements of their own", () => {
     const index = buildSceneIndex(scene());
@@ -107,11 +156,37 @@ describe("icon images next to the agent's view of the board", () => {
 
   it("moves a card's icon with it into a frame", () => {
     const board = [
-      el({ id: "box", type: "frame", name: "Box", x: 0, y: 0, width: 600, height: 400 }),
-      ...labelled("far", "Far", { groupIds: ["g9"], x: 2000, y: 2000, width: 160, height: 110 }),
-      el({ id: "farimg", type: "image", groupIds: ["g9"], x: 2056, y: 2012, width: 44, height: 44 }),
+      el({
+        id: "box",
+        type: "frame",
+        name: "Box",
+        x: 0,
+        y: 0,
+        width: 600,
+        height: 400,
+      }),
+      ...labelled("far", "Far", {
+        groupIds: ["g9"],
+        x: 2000,
+        y: 2000,
+        width: 160,
+        height: 110,
+      }),
+      el({
+        id: "farimg",
+        type: "image",
+        groupIds: ["g9"],
+        x: 2056,
+        y: 2012,
+        width: 44,
+        height: 44,
+      }),
     ];
-    const out = moveIntoFrame(ctx(board), { ids: ["Far"], frame: "Box" }, { makeFrame: () => board[0] });
+    const out = moveIntoFrame(
+      ctx(board),
+      { ids: ["Far"], frame: "Box" },
+      { makeFrame: () => board[0] },
+    );
     const card = byId(out.elements, "far");
     const img = byId(out.elements, "farimg");
     expect(img.frameId).toBe("box");

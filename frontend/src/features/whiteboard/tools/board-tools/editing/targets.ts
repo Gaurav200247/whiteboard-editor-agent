@@ -12,7 +12,8 @@ export function tryResolve(index: SceneIndex, ref: string): BoardItem | null {
   try {
     return resolveElement(index, String(ref));
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith("No element")) return null;
+    if (err instanceof Error && err.message.startsWith("No element"))
+      return null;
     throw err;
   }
 }
@@ -22,7 +23,8 @@ export function resolveTargets(
   index: SceneIndex,
   refs: string[],
 ): { items: BoardItem[]; skipped: string[] } {
-  if (!Array.isArray(refs)) throw new Error('"ids" must be a list of element ids.');
+  if (!Array.isArray(refs))
+    throw new Error('"ids" must be a list of element ids.');
   const items = new Map<string, BoardItem>();
   const skipped: string[] = [];
   for (const ref of refs) {
@@ -46,10 +48,16 @@ interface Linked {
 const asLinked = (e: ExcalidrawElement) => e as unknown as Linked;
 
 /** Raw ids of the text labels bound to any of the given containers. */
-export function labelIdsOf(elements: readonly ExcalidrawElement[], containers: ReadonlySet<string>): string[] {
+export function labelIdsOf(
+  elements: readonly ExcalidrawElement[],
+  containers: ReadonlySet<string>,
+): string[] {
   return elements
     .map(asLinked)
-    .filter((e) => e.type === "text" && e.containerId && containers.has(e.containerId))
+    .filter(
+      (e) =>
+        e.type === "text" && e.containerId && containers.has(e.containerId),
+    )
     .map((e) => e.id);
 }
 
@@ -71,12 +79,21 @@ export function arrowsTouching(
 }
 
 /** Icon images grouped with any of the given elements: they belong to their card and go wherever it goes. */
-export function groupedImages(elements: readonly ExcalidrawElement[], ids: ReadonlySet<string>): string[] {
+export function groupedImages(
+  elements: readonly ExcalidrawElement[],
+  ids: ReadonlySet<string>,
+): string[] {
   const groups = new Set<string>();
-  for (const e of elements) if (ids.has(e.id)) for (const g of e.groupIds ?? []) groups.add(g);
+  for (const e of elements)
+    if (ids.has(e.id)) for (const g of e.groupIds ?? []) groups.add(g);
   if (!groups.size) return [];
   return elements
-    .filter((e) => e.type === "image" && !e.isDeleted && (e.groupIds ?? []).some((g) => groups.has(g)))
+    .filter(
+      (e) =>
+        e.type === "image" &&
+        !e.isDeleted &&
+        (e.groupIds ?? []).some((g) => groups.has(g)),
+    )
     .map((e) => e.id);
 }
 

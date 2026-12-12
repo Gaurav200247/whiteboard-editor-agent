@@ -58,14 +58,23 @@ export interface NodeStyle {
 }
 
 /** Shape and colours for a node from its kind, shape and colour. Anything given explicitly wins over the kind. */
-export function nodeStyle(node: { kind?: string; shape?: string; color?: string }): NodeStyle {
+export function nodeStyle(node: {
+  kind?: string;
+  shape?: string;
+  color?: string;
+}): NodeStyle {
   if (node.kind !== undefined && !(node.kind in KINDS)) {
-    throw new Error(`"${node.kind}" is not a kind of node. Use one of: ${NODE_KINDS.join(", ")}.`);
+    throw new Error(
+      `"${node.kind}" is not a kind of node. Use one of: ${NODE_KINDS.join(", ")}.`,
+    );
   }
   if (node.color !== undefined && !(node.color in PALETTE)) {
-    throw new Error(`"${node.color}" is not a colour. Use one of: ${COLOR_NAMES.join(", ")}.`);
+    throw new Error(
+      `"${node.color}" is not a colour. Use one of: ${COLOR_NAMES.join(", ")}.`,
+    );
   }
-  const kind = node.kind ?? DEFAULT_KIND_FOR_SHAPE[node.shape ?? "rectangle"] ?? "process";
+  const kind =
+    node.kind ?? DEFAULT_KIND_FOR_SHAPE[node.shape ?? "rectangle"] ?? "process";
   const preset = KINDS[kind];
   const color = PALETTE[(node.color as ColorName | undefined) ?? preset.color];
   return {
@@ -98,19 +107,30 @@ export interface EdgeStyle {
   endArrowhead: Arrowhead | null;
 }
 
-function head(value: string | undefined, fallback: Arrowhead | null): Arrowhead | null {
+function head(
+  value: string | undefined,
+  fallback: Arrowhead | null,
+): Arrowhead | null {
   if (value === undefined) return fallback;
   if (!(ARROWHEADS as readonly string[]).includes(value)) {
-    throw new Error(`"${value}" is not an arrowhead. Use one of: ${ARROWHEADS.join(", ")}.`);
+    throw new Error(
+      `"${value}" is not an arrowhead. Use one of: ${ARROWHEADS.join(", ")}.`,
+    );
   }
   return value === "none" ? null : (value as Arrowhead);
 }
 
 /** Line style and arrowheads for an edge. Solid with a plain arrow at the end unless told otherwise. */
-export function edgeStyle(edge: { style?: string; arrowhead?: string; startArrowhead?: string }): EdgeStyle {
+export function edgeStyle(edge: {
+  style?: string;
+  arrowhead?: string;
+  startArrowhead?: string;
+}): EdgeStyle {
   const style = edge.style ?? "solid";
   if (!(LINE_STYLES as readonly string[]).includes(style)) {
-    throw new Error(`"${style}" is not a line style. Use one of: ${LINE_STYLES.join(", ")}.`);
+    throw new Error(
+      `"${style}" is not a line style. Use one of: ${LINE_STYLES.join(", ")}.`,
+    );
   }
   return {
     strokeStyle: style as LineStyle,
