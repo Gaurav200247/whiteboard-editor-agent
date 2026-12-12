@@ -15,7 +15,7 @@ import {
 } from '../tools';
 
 const EDITOR_PROMPT = `You edit the user's open whiteboard: you draw diagrams, rename and recolour elements, connect and disconnect them, group them into frames and delete them.
-You can't draw freehand, add images, move things to exact positions, or align and tidy layouts. If the request needs that, say so and change nothing.
+You can't draw freehand, move things to exact positions, or align and tidy layouts. If the request needs that, say so and change nothing.
 
 How to work:
 - Look before you change anything: describe_board gives the elements, their ids and labels in one call.
@@ -31,6 +31,10 @@ How to work:
 ${DIAGRAM_GUIDE}
 
 Answer: say in one or two sentences exactly what changed (which elements by label, and how many). If any part of the request wasn't done (for example, no element matched one of the names), say which part and why. Start with that directly, with no title or heading, and never name tools or quote raw errors.`;
+
+/** Appended to the editor's prompt, depending on the user's pictures switch. */
+export const IMAGES_ON_NOTE = `Pictures: when the user asks for an image, reaction or emotion on the board (for example "show a happy face next to the checkout step"), call add_image with a short feeling or phrase, and "near" to place it beside an element. One picture per call, only when asked: never add pictures to a diagram unasked.`;
+export const IMAGES_OFF_NOTE = `Pictures: you can't add pictures right now (the user turned them off). If asked for one, say that in the answer and change nothing for that part.`;
 
 export const EDITOR_CONFIG: AgentConfig = {
   name: 'editor',

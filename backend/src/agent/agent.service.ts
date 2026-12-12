@@ -8,7 +8,12 @@ import {
   type ToolCallRecord,
 } from '../telemetry';
 import { ANALYST_CONFIG } from './agents-config/analyst.config';
-import { EDITOR_CONFIG } from './agents-config/editor.config';
+import {
+  EDITOR_CONFIG,
+  IMAGES_OFF_NOTE,
+  IMAGES_ON_NOTE,
+} from './agents-config/editor.config';
+import { ImagesService } from '../images';
 import { elideContext, stepMessages } from './context';
 import {
   DECISION_FLAGS,
@@ -23,6 +28,7 @@ import {
 import { LlmService } from './llm.service';
 import { SocketService } from './socket.service';
 import {
+  ADD_IMAGE,
   CONFIRM_TOOLS,
   WRITE_TOOLS,
   planWrite,
@@ -121,10 +127,11 @@ export class AgentService {
     private readonly socket: SocketService,
     private readonly llm: LlmService,
     private readonly telemetry: TelemetryService,
+    private readonly images: ImagesService,
   ) {
     this.telemetry.registerTools([
       ...new Set(
-        [...ANALYST_CONFIG.tools, ...EDITOR_CONFIG.tools].map(
+        [...ANALYST_CONFIG.tools, ...EDITOR_CONFIG.tools, ADD_IMAGE].map(
           (t) => t.function.name,
         ),
       ),
@@ -157,6 +164,7 @@ export class AgentService {
         historyTurns: request.history?.length ?? 0,
         selections: selections.length,
       },
+      images: !!request.images && this.images.status().available,
     };
 
     const busy = [...this.activeRuns.values()].some(
@@ -218,7 +226,7 @@ export class AgentService {
           break;
         }
 
-        const config = STEP_AGENTS[next.step];
+        const config = this.configFor(next.step, run);
         run.telemetry.agents.push(config.name);
 
         // The previous step wasn't the last, so its report is reasoning on the way to the answer.
@@ -386,6 +394,20 @@ export class AgentService {
   // ═══════════════════════════════════════════════════════════════
   // ONE AGENT'S WORK — the model calls tools until it can report back
   // ═══════════════════════════════════════════════════════════════
+
+  /** The agent for a step. Only the editor can add pictures, and only while the user has them switched on. */
+  private configFor(
+    step: Exclude<NextStep, 'answer'>,
+    run: RunState,
+  ): AgentConfig {
+    const base = STEP_AGENTS[step];
+    if (base.name !== EDITOR_NAME) return base;
+    return {
+      ...base,
+      systemPrompt: `${base.systemPrompt}\n\n${run.images ? IMAGES_ON_NOTE : IMAGES_OFF_NOTE}`,
+      tools: run.images ? [...base.tools, ADD_IMAGE] : base.tools,
+    };
+  }
 
   /** One agent's loop; resolves null when the run was cancelled. */
   private async runAgent(

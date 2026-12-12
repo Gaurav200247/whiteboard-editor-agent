@@ -19,6 +19,7 @@ describe('tool sets', () => {
   it('knows which tools write and which of those ask first', () => {
     expect([...WRITE_TOOLS].sort()).toEqual(
       [
+        'add_image',
         'connect',
         'create_diagram',
         'create_sequence_diagram',
@@ -37,6 +38,35 @@ describe('tool sets', () => {
       ].sort(),
     );
     expect(DELETE_ELEMENTS.function.name).toBe('delete_elements');
+  });
+});
+
+describe('planWrite add_image', () => {
+  it('plans a picture search and keeps it out of the confirmation flow', () => {
+    const r = planWrite('add_image', {
+      query: ' happy ',
+      caption: 'Delighted',
+      near: 'el_1a2b3c4d',
+      size: 'small',
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.plan.browserTool).toBe('add_image');
+    expect(r.plan.browserArgs).toEqual({
+      query: 'happy',
+      caption: 'Delighted',
+      near: 'el_1a2b3c4d',
+      size: 'small',
+    });
+    expect(r.plan.targetIds).toEqual([]);
+    expect(r.plan.description).toBe('Add a "happy" picture');
+    expect(CONFIRM_TOOLS.has('add_image')).toBe(false);
+  });
+
+  it('refuses a missing query and an unknown size', () => {
+    expect(err(planWrite('add_image', { query: '  ' }))).toMatch(/query/);
+    expect(err(planWrite('add_image', { query: 'sad', size: 'huge' }))).toMatch(
+      /size/,
+    );
   });
 });
 

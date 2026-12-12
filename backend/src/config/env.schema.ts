@@ -16,6 +16,8 @@ const EnvSchema = z.object({
   INCEPTION_MODEL: z.string().default('mercury-2'),
   INCEPTION_MAX_TOKENS: z.coerce.number().default(4096),
   JEV_MODEL: z.string().default('typesafe/jev-1.14'),
+  GIF_PROVIDER: z.enum(['none', 'stub', 'klipy', 'giphy']).default('none'),
+  GIF_API_KEY: apiKey,
   TELEMETRY_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
@@ -27,6 +29,8 @@ export interface Env {
   inceptionModel: string;
   inceptionMaxTokens: number;
   jevModel: string;
+  gifProvider: 'none' | 'stub' | 'klipy' | 'giphy';
+  gifApiKey: string | undefined;
   telemetryEnabled: boolean;
 }
 
@@ -50,6 +54,8 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
     inceptionModel: e.INCEPTION_MODEL,
     inceptionMaxTokens: e.INCEPTION_MAX_TOKENS,
     jevModel: e.JEV_MODEL,
+    gifProvider: e.GIF_PROVIDER,
+    gifApiKey: e.GIF_API_KEY,
     telemetryEnabled: e.TELEMETRY_ENABLED === 'true',
   };
 }

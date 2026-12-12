@@ -56,6 +56,8 @@ export interface RunRequest {
   selections?: RunSelection[];
   /** Earlier questions and answers in this chat, oldest first, as the browser shows them. */
   history?: ChatTurn[];
+  /** The user's pictures switch; off by default. */
+  images?: boolean;
 }
 
 /** One finished exchange kept as chat memory; the tool calls in between are dropped. */
@@ -96,6 +98,8 @@ export interface RunState {
   seq: number;
   metrics: RunMetrics;
   telemetry: RunTelemetry;
+  /** Whether this run may add pictures: the user left them on and a provider is ready. */
+  images: boolean;
 }
 
 /** One lookup's matching elements, with the conditions that found them. */

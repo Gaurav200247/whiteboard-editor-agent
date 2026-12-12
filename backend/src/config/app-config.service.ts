@@ -27,6 +27,12 @@ export class AppConfigService {
   get jevModel(): string {
     return this.env.jevModel;
   }
+  get gifProvider(): Env['gifProvider'] {
+    return this.env.gifProvider;
+  }
+  get gifApiKey(): string | undefined {
+    return this.env.gifApiKey;
+  }
   get telemetryEnabled(): boolean {
     return this.env.telemetryEnabled;
   }

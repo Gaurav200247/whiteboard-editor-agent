@@ -1,4 +1,5 @@
 const KEEP_STRINGS = new Set([
+  'size',
   'direction',
   'shape',
   'type',

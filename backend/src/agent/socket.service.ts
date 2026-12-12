@@ -16,6 +16,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -72,6 +73,10 @@ class RunAgentDto {
   @ValidateNested({ each: true })
   @Type(() => ChatTurnDto)
   history?: ChatTurnDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  images?: boolean;
 }
 
 /** What the user did with a finished run's changes; Undo is the only action today. */
@@ -158,6 +163,7 @@ export class SocketService implements OnGatewayDisconnect {
       prompt: data.prompt,
       selections: data.selections,
       history: data.history,
+      images: data.images,
     });
   }
 

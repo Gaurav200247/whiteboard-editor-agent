@@ -40,6 +40,8 @@ interface Options {
   } | null>;
   tools?: Record<string, unknown>;
   confirm?: ConfirmationAnswer;
+  /** Whether the image service has a provider ready; default true. */
+  imagesReady?: boolean;
 }
 
 function harness(opts: Options) {
@@ -98,6 +100,7 @@ function harness(opts: Options) {
     socket as never,
     llm as never,
     telemetry as never,
+    { status: () => ({ available: opts.imagesReady ?? true }) } as never,
   );
   const names = () => events.map((e) => e.event);
   const result = () => events.filter((e) => e.event === 'agent.run.result');
@@ -106,6 +109,41 @@ function harness(opts: Options) {
 
 const run = (h: ReturnType<typeof harness>, prompt = 'q') =>
   h.service.run({ sessionId: SESSION, prompt });
+
+describe('AgentService pictures', () => {
+  const editorTools = async (images: boolean | undefined, ready = true) => {
+    const h = harness({
+      ...{ decide: [{ choice: 'edit' as NextStep, wants: 0.9 }] },
+      chat: [say('ok')],
+      imagesReady: ready,
+    });
+    await h.service.run({ sessionId: SESSION, prompt: 'q', images });
+    const call = h.llm.chat.mock.calls.find(
+      (c) =>
+        (c as unknown[])[1] &&
+        ((c as unknown[])[1] as { tools?: unknown[] }).tools,
+    ) as unknown as [
+      ChatMessage[],
+      { tools: Array<{ function: { name: string } }> },
+    ];
+    return {
+      names: call[1].tools.map((t) => t.function.name),
+      system: call[0][0].content ?? '',
+    };
+  };
+
+  it('gives the editor add_image only when the user left pictures on and a provider is ready', async () => {
+    expect((await editorTools(true)).names).toContain('add_image');
+    expect((await editorTools(false)).names).not.toContain('add_image');
+    expect((await editorTools(undefined)).names).not.toContain('add_image');
+    expect((await editorTools(true, false)).names).not.toContain('add_image');
+  });
+
+  it('tells the editor whether it may add pictures', async () => {
+    expect((await editorTools(true)).system).toMatch(/add_image/);
+    expect((await editorTools(false)).system).toMatch(/can't add pictures/);
+  });
+});
 
 describe('AgentService run loop', () => {
   it('emits events in order and ends with exactly one result', async () => {

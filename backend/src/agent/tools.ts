@@ -412,6 +412,31 @@ export const DISCONNECT = tool(
   ['from', 'to'],
 );
 
+export const IMAGE_SIZES = ['small', 'medium', 'large'] as const;
+
+export const ADD_IMAGE = tool(
+  'add_image',
+  'Put one picture on the board, found by a short search such as "happy", "frustrated" or "celebrating". Use it only when the user asks for an image, reaction or emotion; never to decorate a diagram unasked. Give each picture its own call.',
+  {
+    query: {
+      type: 'string',
+      description:
+        'What to look for: a feeling or a short phrase, 1 to 4 words.',
+    },
+    caption: {
+      type: 'string',
+      description: 'Optional short label under the picture.',
+    },
+    near: { ...REF, description: 'Place the picture beside this element.' },
+    size: {
+      type: 'string',
+      enum: [...IMAGE_SIZES],
+      description: 'Default medium.',
+    },
+  },
+  ['query'],
+);
+
 export const DELETE_ELEMENTS = tool(
   'delete_elements',
   'Delete elements, with their labels and any arrows left dangling. Give every id in one call. Asks the user first.',
@@ -420,6 +445,7 @@ export const DELETE_ELEMENTS = tool(
 );
 
 export const WRITE_TOOLS = new Set([
+  'add_image',
   'create_diagram',
   'create_sequence_diagram',
   'connect',
@@ -480,6 +506,8 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
       return planDiagram(args);
     case 'create_sequence_diagram':
       return planSequence(args);
+    case 'add_image':
+      return planImage(args);
     case 'connect':
     case 'disconnect': {
       const from = str(args.from);
@@ -626,6 +654,29 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
       },
       targetIds: [],
       description: `Draw a diagram (${plural(cleanNodes.length, 'shape')}, ${plural(cleanEdges.length, 'connection')})`,
+    },
+  };
+}
+
+function planImage(args: Record<string, unknown>): PlanResult {
+  const query = str(args.query);
+  if (!query) return refuse('Give a "query" to search for.');
+  if (args.size !== undefined && !oneOf(IMAGE_SIZES, args.size))
+    return refuse(
+      `Unknown size "${asText(args.size)}". Use ${IMAGE_SIZES.join(', ')}.`,
+    );
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'add_image',
+      browserArgs: {
+        query,
+        ...(str(args.caption) ? { caption: str(args.caption) } : {}),
+        ...(str(args.near) ? { near: str(args.near) } : {}),
+        ...(args.size !== undefined ? { size: args.size } : {}),
+      },
+      targetIds: [],
+      description: `Add a "${query}" picture`,
     },
   };
 }

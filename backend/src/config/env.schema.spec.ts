@@ -11,6 +11,14 @@ describe('parseEnv', () => {
     expect(env.corsOrigins).toEqual(['http://localhost:5174']);
   });
 
+  it('keeps images off until a provider is chosen, and reads the key', () => {
+    expect(parseEnv({}).gifProvider).toBe('none');
+    const env = parseEnv({ GIF_PROVIDER: 'klipy', GIF_API_KEY: ' k ' });
+    expect(env.gifProvider).toBe('klipy');
+    expect(env.gifApiKey).toBe('k');
+    expect(() => parseEnv({ GIF_PROVIDER: 'tenor' })).toThrow(/GIF_PROVIDER/);
+  });
+
   it('lets SERVER_PORT override PORT', () => {
     expect(parseEnv({ SERVER_PORT: '5000', PORT: '4100' }).port).toBe(5000);
   });
