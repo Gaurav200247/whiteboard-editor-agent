@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { Frame, Highlighter, LayoutGrid, Link2, MousePointer2, Paintbrush, ScanSearch, Search, Shapes, Trash2, Unlink } from "lucide-react";
 
 /**
  * Small inline glyph set for the agent shell, ported 1:1 from the
@@ -19,12 +20,17 @@ const base = (props: P) => ({
   ...props,
 });
 
-export const AgentIcon = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M4.5 3.5 17 9.8l-5.4 1.7-2.3 5.2z" fill="currentColor" stroke="none" />
-    <circle cx="18.2" cy="17.6" r="2.4" />
-  </svg>
-);
+export const AgentIcon = (p: P) => <Highlighter {...(p as object)} />;
+export const BoardGridIcon = (p: P) => <LayoutGrid {...(p as object)} />;
+export const FindIcon = (p: P) => <Search {...(p as object)} />;
+export const ScanIcon = (p: P) => <ScanSearch {...(p as object)} />;
+export const PointerIcon = (p: P) => <MousePointer2 {...(p as object)} />;
+export const ShapesIcon = (p: P) => <Shapes {...(p as object)} />;
+export const LinkIcon = (p: P) => <Link2 {...(p as object)} />;
+export const UnlinkIcon = (p: P) => <Unlink {...(p as object)} />;
+export const PaintIcon = (p: P) => <Paintbrush {...(p as object)} />;
+export const FrameIcon = (p: P) => <Frame {...(p as object)} />;
+export const TrashIcon = (p: P) => <Trash2 {...(p as object)} />;
 export const CheckIcon = (p: P) => (
   <svg {...base({ strokeWidth: 3, ...p })}>
     <path d="M20 6 9 17l-5-5" />

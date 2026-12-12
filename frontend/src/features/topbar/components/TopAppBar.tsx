@@ -15,7 +15,7 @@ import {
   ExportIcon,
   ImportIcon,
   MoonIcon,
-  SparkleIcon,
+  HighlighterIcon,
   SunIcon,
 } from "../../../components/icons";
 
@@ -323,7 +323,7 @@ export default function TopAppBar() {
                 animate={running && !reduceMotion ? { rotate: [0, 18, -12, 0], scale: [1, 1.12, 1] } : { rotate: 0, scale: 1 }}
                 transition={running ? { duration: 1.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
               >
-                <SparkleIcon className="w-3.5 h-3.5" />
+                <HighlighterIcon className="w-3.5 h-3.5" />
               </motion.span>
               <span className="hidden sm:inline leading-none">{running ? "Working…" : "Ask AI"}</span>
               <AnimatePresence>

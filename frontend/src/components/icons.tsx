@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import {
   Frame,
+  Highlighter,
   Link2,
   Network,
   PenTool,
@@ -133,6 +134,7 @@ export const RefreshIcon = at(RefreshCw);
 export const WandIcon = at(WandSparkles);
 
 export const BoardIcon = at(PenTool);
+export const HighlighterIcon = at(Highlighter);
 export const ShapesIcon = at(Shapes);
 export const DiagramIcon = at(Network);
 export const StickyIcon = at(StickyNote);

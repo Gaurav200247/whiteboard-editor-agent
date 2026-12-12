@@ -10,8 +10,8 @@ export function useApplySettings() {
     root.classList.toggle("dark", dark);
     root.dataset.density = "comfortable";
     root.dataset.fontFamily = "sans";
-    root.dataset.radius = "md";
-    root.dataset.accent = "green";
+    root.dataset.radius = "lg";
+    root.dataset.accent = "marker";
     root.dataset.topbar = "true";
   }, [dark]);
 }

@@ -6,19 +6,19 @@
  */
 
 .agent-shell {
-  --font-ui: "Hanken Grotesk", system-ui, sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, monospace;
-  --bg: #ECEEF2; --surface: #FFFFFF; --surface-2: #F5F6F8; --line: #E3E6EB; --line-strong: #CBD0D8;
-  --ink: #131720; --ink-2: #485061; --ink-3: #6F7788;
-  --agent: #3350F2; --agent-ink: #FFFFFF;
-  --write: #E39B00; --write-ink: #1E1400;
+  --font-ui: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-data: "DM Mono", ui-monospace, monospace;
+  --bg: #F4EFE6; --surface: #FFFCF6; --surface-2: #F7F1E6; --line: #E7DECD; --line-strong: #D4C8B1;
+  --ink: #231F1A; --ink-2: #5C5347; --ink-3: #8C8272;
+  --agent: #6D4AFF; --agent-ink: #FFFFFF;
+  --write: #F2B600; --write-ink: #231A00;
   --ok: #128A58; --err: #D6363D; --err-soft: #FCEBEC; --flag-row: #FCE8E7; --top-row: #E3F4EA;
-  --shadow-1: 0 1px 2px rgb(19 23 32 / .06), 0 3px 10px rgb(19 23 32 / .05);
-  --shadow-2: 0 2px 6px rgb(19 23 32 / .07), 0 16px 40px rgb(19 23 32 / .13);
+  --shadow-1: 0 1px 2px rgb(35 28 18 / .06), 0 3px 10px rgb(35 28 18 / .05);
+  --shadow-2: 0 2px 6px rgb(35 28 18 / .07), 0 16px 40px rgb(35 28 18 / .13);
   --ease: cubic-bezier(.22, 1, .36, 1);
   /* Floating agent UI over the board: a step off the canvas surface so it never blends into the drawing. */
-  --raised: #F7F8FE; --raised-line: color-mix(in oklab, var(--agent) 26%, var(--line-strong));
-  --shadow-float: 0 2px 6px rgb(19 23 32 / .08), 0 18px 44px rgb(19 23 32 / .18);
+  --raised: #FFFAF0; --raised-line: color-mix(in oklab, var(--agent) 26%, var(--line-strong));
+  --shadow-float: 0 2px 6px rgb(35 28 18 / .08), 0 18px 44px rgb(35 28 18 / .18);
 
   container: agent-shell / inline-size;
   position: relative;
@@ -34,14 +34,14 @@
   -webkit-font-smoothing: antialiased;
 }
 .dark .agent-shell {
-  --bg: #0B0D11; --surface: #14171D; --surface-2: #1A1E25; --line: #252A33; --line-strong: #353C48;
-  --ink: #E8EBF1; --ink-2: #AAB1BE; --ink-3: #7F8796;
-  --agent: #8394FF; --agent-ink: #0B0D11;
-  --write: #F4BC45; --err: #FF6F74; --err-soft: rgb(255 111 116 / .12); --flag-row: rgb(255 111 116 / .11); --top-row: rgb(76 201 142 / .13);
+  --bg: #100E0B; --surface: #181510; --surface-2: #1F1B15; --line: #2D2820; --line-strong: #3D372C;
+  --ink: #F1ECE2; --ink-2: #BBB2A2; --ink-3: #8D8474;
+  --agent: #A78BFF; --agent-ink: #14101F;
+  --write: #FFD24A; --err: #FF6F74; --err-soft: rgb(255 111 116 / .12); --flag-row: rgb(255 111 116 / .11); --top-row: rgb(76 201 142 / .13);
   --ok: #4CC98E;
   --shadow-1: 0 1px 2px rgb(0 0 0 / .4), 0 3px 10px rgb(0 0 0 / .3);
   --shadow-2: 0 2px 6px rgb(0 0 0 / .4), 0 18px 44px rgb(0 0 0 / .55);
-  --raised: #1F2431; --raised-line: color-mix(in oklab, var(--agent) 34%, var(--line-strong));
+  --raised: #221E17; --raised-line: color-mix(in oklab, var(--agent) 34%, var(--line-strong));
   --shadow-float: inset 0 1px 0 rgb(255 255 255 / .05), 0 4px 12px rgb(0 0 0 / .5), 0 24px 60px rgb(0 0 0 / .65);
 }
 
@@ -504,3 +504,10 @@
 /* ── Board overlay: covers the whole canvas and follows pan/zoom instantly ── */
 .agent-shell .board-wrap .overlay-clip { inset: 0; }
 .agent-shell .board-wrap .sel { transition: opacity .25s var(--ease); }
+
+/* ── Marker-on-paper touches ─────────────────────────────── */
+/* A hand-drawn squiggle under the panel title, like a pen underline. */
+.agent-shell .lg-title { position: relative; display: inline-block; font-weight: 700; letter-spacing: -.01em; }
+.agent-shell .lg-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; background: var(--agent); opacity: .85; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6' preserveAspectRatio='none'><path d='M0 3 Q5 0 10 3 T20 3 T30 3 T40 3' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 6' preserveAspectRatio='none'><path d='M0 3 Q5 0 10 3 T20 3 T30 3 T40 3' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat; }
+.agent-shell .bubble, .agent-shell .command, .agent-shell .confirm-card { border-radius: 18px; }
+.agent-shell .btn { border-radius: 10px; }

@@ -37,22 +37,22 @@
   color-scheme: light;
 
   /* Base */
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.24 0.01 260);
+  --background: oklch(0.985 0.002 75);
+  --foreground: oklch(0.24 0.01 75);
 
-  --surface: oklch(0.999 0 260);
+  --surface: oklch(0.999 0 75);
   --surface-foreground: var(--foreground);
-  --surface-secondary: oklch(0.965 0.004 260);
+  --surface-secondary: oklch(0.965 0.004 75);
   --surface-secondary-foreground: var(--foreground);
-  --surface-tertiary: oklch(0.945 0.005 260);
+  --surface-tertiary: oklch(0.945 0.005 75);
   --surface-tertiary-foreground: var(--foreground);
 
-  --overlay: oklch(0.999 0 260);
+  --overlay: oklch(0.999 0 75);
   --overlay-foreground: var(--foreground);
 
-  --muted: oklch(0.55 0.012 260);
+  --muted: oklch(0.55 0.012 75);
 
-  --default: oklch(0.96 0.005 260);
+  --default: oklch(0.96 0.005 75);
   --default-foreground: var(--foreground);
 
   /* Accent — green neon, domain-native, distinct from semantic states */
@@ -63,31 +63,31 @@
 
   /* Status */
   --success: oklch(0.6 0.15 155);
-  --success-foreground: oklch(0.99 0.002 260);
+  --success-foreground: oklch(0.99 0.002 75);
   --warning: oklch(0.7 0.16 80);
   --warning-foreground: oklch(0.25 0.03 80);
   --danger: oklch(0.55 0.21 25);
   --danger-foreground: oklch(0.98 0.005 25);
 
   /* Lines & focus */
-  --border: oklch(0.895 0.006 260);
-  --separator: oklch(0.925 0.005 260);
-  --divider: oklch(0.91 0.005 260);
+  --border: oklch(0.895 0.006 75);
+  --separator: oklch(0.925 0.005 75);
+  --divider: oklch(0.91 0.005 75);
   --focus: var(--accent);
 
   /* Default scale (50 = faintest surface tint … 900 = near foreground) */
-  --default-50: oklch(0.985 0.003 260);
-  --default-100: oklch(0.965 0.004 260);
-  --default-200: oklch(0.935 0.005 260);
-  --default-300: oklch(0.875 0.007 260);
-  --default-400: oklch(0.6 0.014 260);
-  --default-500: oklch(0.5 0.016 260);
-  --default-600: oklch(0.42 0.015 260);
-  --default-700: oklch(0.35 0.013 260);
-  --default-800: oklch(0.29 0.011 260);
-  --default-900: oklch(0.24 0.01 260);
+  --default-50: oklch(0.985 0.003 75);
+  --default-100: oklch(0.965 0.004 75);
+  --default-200: oklch(0.935 0.005 75);
+  --default-300: oklch(0.875 0.007 75);
+  --default-400: oklch(0.6 0.014 75);
+  --default-500: oklch(0.5 0.016 75);
+  --default-600: oklch(0.42 0.015 75);
+  --default-700: oklch(0.35 0.013 75);
+  --default-800: oklch(0.29 0.011 75);
+  --default-900: oklch(0.24 0.01 75);
 
-  --backdrop: oklch(0.24 0.01 260 / 0.5);
+  --backdrop: oklch(0.24 0.01 75 / 0.5);
 }
 
 /* ==========================================================================
@@ -96,22 +96,22 @@
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.135 0.006 260);
-  --foreground: oklch(0.955 0.006 260);
+  --background: oklch(0.135 0.006 75);
+  --foreground: oklch(0.955 0.006 75);
 
-  --surface: oklch(0.18 0.007 260);
+  --surface: oklch(0.18 0.007 75);
   --surface-foreground: var(--foreground);
-  --surface-secondary: oklch(0.21 0.007 260);
+  --surface-secondary: oklch(0.21 0.007 75);
   --surface-secondary-foreground: var(--foreground);
-  --surface-tertiary: oklch(0.235 0.007 260);
+  --surface-tertiary: oklch(0.235 0.007 75);
   --surface-tertiary-foreground: var(--foreground);
 
-  --overlay: oklch(0.19 0.007 260);
+  --overlay: oklch(0.19 0.007 75);
   --overlay-foreground: var(--foreground);
 
-  --muted: oklch(0.72 0.012 260);
+  --muted: oklch(0.72 0.012 75);
 
-  --default: oklch(0.245 0.008 260);
+  --default: oklch(0.245 0.008 75);
   --default-foreground: var(--foreground);
 
   --accent: oklch(0.85 0.19 155);
@@ -126,23 +126,23 @@
   --danger: oklch(0.63 0.2 25);
   --danger-foreground: oklch(0.97 0.005 25);
 
-  --border: oklch(0.29 0.008 260);
-  --separator: oklch(0.26 0.008 260);
-  --divider: oklch(0.27 0.008 260);
+  --border: oklch(0.29 0.008 75);
+  --separator: oklch(0.26 0.008 75);
+  --divider: oklch(0.27 0.008 75);
   --focus: var(--accent);
 
-  --default-50: oklch(0.245 0.008 260);
-  --default-100: oklch(0.265 0.008 260);
-  --default-200: oklch(0.3 0.009 260);
-  --default-300: oklch(0.37 0.01 260);
-  --default-400: oklch(0.52 0.014 260);
-  --default-500: oklch(0.62 0.015 260);
-  --default-600: oklch(0.72 0.013 260);
-  --default-700: oklch(0.82 0.011 260);
-  --default-800: oklch(0.9 0.008 260);
-  --default-900: oklch(0.95 0.006 260);
+  --default-50: oklch(0.245 0.008 75);
+  --default-100: oklch(0.265 0.008 75);
+  --default-200: oklch(0.3 0.009 75);
+  --default-300: oklch(0.37 0.01 75);
+  --default-400: oklch(0.52 0.014 75);
+  --default-500: oklch(0.62 0.015 75);
+  --default-600: oklch(0.72 0.013 75);
+  --default-700: oklch(0.82 0.011 75);
+  --default-800: oklch(0.9 0.008 75);
+  --default-900: oklch(0.95 0.006 75);
 
-  --backdrop: oklch(0.05 0.004 260 / 0.6);
+  --backdrop: oklch(0.05 0.004 75 / 0.6);
 }
 
 /* ==========================================================================
@@ -217,12 +217,12 @@
 
   /* UI font stack (product default: Geist) */
   --app-font-ui:
-    'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
 
   /* Mono stack for data, element ids, tool names, durations */
   --app-font-mono:
-    'Geist Mono Variable', ui-monospace, 'Cascadia Code', 'JetBrains Mono',
+    'DM Mono', ui-monospace, 'Cascadia Code', 'JetBrains Mono',
     Consolas, 'Courier New', monospace;
 
   /* UI base font size */
@@ -249,14 +249,14 @@
 }
 [data-font-family='sans'] {
   --app-font-ui:
-    'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
 }
 [data-font-family='serif'] {
   --app-font-ui: Georgia, 'Times New Roman', serif;
 }
 [data-font-family='mono'] {
-  --app-font-ui: 'Geist Mono Variable', 'Cascadia Code', 'JetBrains Mono',
+  --app-font-ui: 'DM Mono', 'Cascadia Code', 'JetBrains Mono',
     Consolas, 'Courier New', monospace;
 }
 
@@ -384,4 +384,14 @@
 .excalidraw-host {
   position: absolute;
   inset: 0;
+}
+
+/* Marker accent (coral): the app's own colour, distinct from the spreadsheet app's green. */
+:root[data-accent='marker'] {
+  --accent: oklch(0.64 0.21 32);
+  --accent-foreground: oklch(0.99 0.01 32);
+}
+.dark[data-accent='marker'] {
+  --accent: oklch(0.76 0.16 35);
+  --accent-foreground: oklch(0.2 0.04 35);
 }
