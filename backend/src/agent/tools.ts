@@ -1,0 +1,434 @@
+import type { ToolDefinition } from './types/agent.types';
+
+// ═══════════════════════════════════════════════════════════════
+// LIMITS
+// ═══════════════════════════════════════════════════════════════
+
+const MAX_NODES = 40;
+const MAX_EDGES = 80;
+const MAX_READ_IDS = 30;
+const SHAPES = ['rectangle', 'ellipse', 'diamond', 'sticky'] as const;
+const DIRECTIONS = ['right', 'down'] as const;
+const ALIAS = /^el_[0-9a-f]{8}$/;
+
+export const NAMED_COLORS: Record<string, string> = {
+  red: '#e03131',
+  orange: '#f08c00',
+  yellow: '#ffec99',
+  green: '#2f9e44',
+  teal: '#0c8599',
+  blue: '#1971c2',
+  violet: '#6741d9',
+  pink: '#c2255c',
+  gray: '#868e96',
+  black: '#1e1e1e',
+  white: '#ffffff',
+  transparent: 'transparent',
+};
+
+// ═══════════════════════════════════════════════════════════════
+// TOOL DEFINITIONS — what the model sees
+// ═══════════════════════════════════════════════════════════════
+
+function tool(
+  name: string,
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[] = [],
+): ToolDefinition {
+  return {
+    type: 'function',
+    function: {
+      name,
+      description,
+      parameters: { type: 'object', properties, required },
+    },
+  };
+}
+
+const ID_NOTE = 'Element ids look like el_1a2b3c4d.';
+const REF = {
+  type: 'string',
+  description: `An element id or its exact label. ${ID_NOTE}`,
+};
+const COLOR = {
+  type: 'string',
+  description: `A name (${Object.keys(NAMED_COLORS).join(', ')}) or #rrggbb.`,
+};
+
+export const DESCRIBE_BOARD = tool(
+  'describe_board',
+  `Overview of the board: counts by type, the frames, and the shapes, stickies and text with their ids, labels and frames. ${ID_NOTE} Call this first.`,
+  {},
+);
+
+export const QUERY_ELEMENTS = tool(
+  'query_elements',
+  `Find elements by type, label text, colour, frame or what they are connected to. Returns ids and labels. ${ID_NOTE}`,
+  {
+    type: {
+      type: 'string',
+      enum: ['rectangle', 'ellipse', 'diamond', 'text', 'sticky', 'frame', 'arrow'],
+    },
+    text: {
+      description: 'Label text to look for; a list matches any of its values.',
+      anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+    },
+    match: { type: 'string', enum: ['contains', 'equals'], description: 'Default contains.' },
+    color: COLOR,
+    inFrame: { type: 'string', description: 'A frame name or id.' },
+    connectedTo: REF,
+    limit: { type: 'number', description: 'Default 50.' },
+  },
+);
+
+export const FIND_TEXT = tool(
+  'find_text',
+  'Find elements whose label or text contains a string.',
+  { text: { type: 'string' } },
+  ['text'],
+);
+
+export const GET_CONNECTIONS = tool(
+  'get_connections',
+  'The arrows going out of and into one element, with the element at the other end and any arrow label.',
+  { element: REF },
+  ['element'],
+);
+
+export const READ_ELEMENTS = tool(
+  'read_elements',
+  `Full details (style, size, frame, connected elements) for up to ${MAX_READ_IDS} elements.`,
+  { ids: { type: 'array', items: { type: 'string' }, maxItems: MAX_READ_IDS } },
+  ['ids'],
+);
+
+export const GET_SELECTION = tool(
+  'get_selection',
+  'The elements the user has selected right now.',
+  {},
+);
+
+export const CREATE_DIAGRAM = tool(
+  'create_diagram',
+  `Draw a new diagram. Describe nodes and edges only: positions are worked out for you. Up to ${MAX_NODES} nodes and ${MAX_EDGES} edges per call; send the whole diagram in one call. An edge can also point at an existing element by its id.`,
+  {
+    nodes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Your own short id, used by edges.' },
+          label: { type: 'string' },
+          shape: { type: 'string', enum: [...SHAPES] },
+        },
+        required: ['id', 'label'],
+      },
+    },
+    edges: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          from: { type: 'string', description: 'A node id from this call, or an existing element id.' },
+          to: { type: 'string', description: 'A node id from this call, or an existing element id.' },
+          label: { type: 'string' },
+        },
+        required: ['from', 'to'],
+      },
+    },
+    direction: { type: 'string', enum: [...DIRECTIONS], description: 'Default right.' },
+    frame: { type: 'string', description: 'Put the diagram in a new frame with this title.' },
+    near: { ...REF, description: 'Place the diagram beside this element.' },
+  },
+  ['nodes', 'edges'],
+);
+
+export const CONNECT = tool(
+  'connect',
+  'Draw an arrow between two existing elements.',
+  { from: REF, to: REF, label: { type: 'string' } },
+  ['from', 'to'],
+);
+
+export const UPDATE_ELEMENTS = tool(
+  'update_elements',
+  'Change the label or colours of existing elements. Asks the user first.',
+  {
+    updates: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: REF,
+          label: { type: 'string' },
+          strokeColor: COLOR,
+          backgroundColor: COLOR,
+        },
+        required: ['id'],
+      },
+    },
+  },
+  ['updates'],
+);
+
+export const MOVE_INTO_FRAME = tool(
+  'move_into_frame',
+  'Put elements into a frame: an existing frame (id) or a new one (a name). Asks the user first.',
+  {
+    ids: { type: 'array', items: { type: 'string' } },
+    frame: { type: 'string', description: 'An existing frame id, or the title for a new frame.' },
+  },
+  ['ids', 'frame'],
+);
+
+export const DISCONNECT = tool(
+  'disconnect',
+  'Remove the arrows between two elements. Asks the user first.',
+  { from: REF, to: REF },
+  ['from', 'to'],
+);
+
+export const DELETE_ELEMENTS = tool(
+  'delete_elements',
+  'Delete elements, with their labels and any arrows left dangling. Give every id in one call. Asks the user first.',
+  { ids: { type: 'array', items: { type: 'string' } } },
+  ['ids'],
+);
+
+export const WRITE_TOOLS = new Set([
+  'create_diagram',
+  'connect',
+  'update_elements',
+  'move_into_frame',
+  'disconnect',
+  'delete_elements',
+]);
+
+/** Writes that change or remove what is already on the board, so the user is asked first. */
+export const CONFIRM_TOOLS = new Set([
+  'update_elements',
+  'move_into_frame',
+  'disconnect',
+  'delete_elements',
+]);
+
+// ═══════════════════════════════════════════════════════════════
+// planWrite — validates a write before anything reaches the browser
+// ═══════════════════════════════════════════════════════════════
+
+export interface WritePlan {
+  browserTool: string;
+  browserArgs: Record<string, unknown>;
+  /** Existing elements the write touches; read first so the user sees before and after. */
+  targetIds: string[];
+  description: string;
+}
+
+export type PlanResult =
+  | { ok: true; plan: WritePlan }
+  | { ok: false; error: string };
+
+const refuse = (error: string): PlanResult => ({ ok: false, error });
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function str(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+function strList(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = v.map(str);
+  return out.every((s): s is string => s !== null) ? [...new Set(out)] : null;
+}
+
+/** A colour name or #rrggbb as hex, or null when it is neither. */
+function toHex(color: unknown): string | null {
+  if (typeof color !== 'string') return null;
+  const c = color.trim().toLowerCase();
+  if (c in NAMED_COLORS) return NAMED_COLORS[c];
+  return /^#[0-9a-f]{6}$/.test(c) ? c : null;
+}
+
+export function planWrite(tool: string, rawArgs: unknown): PlanResult {
+  const args = (rawArgs ?? {}) as Record<string, unknown>;
+  switch (tool) {
+    case 'create_diagram':
+      return planDiagram(args);
+    case 'connect':
+    case 'disconnect': {
+      const from = str(args.from);
+      const to = str(args.to);
+      if (!from || !to) return refuse('Give both "from" and "to".');
+      if (from === to) return refuse('"from" and "to" are the same element.');
+      const verb = tool === 'connect' ? 'Connect' : 'Disconnect';
+      return {
+        ok: true,
+        plan: {
+          browserTool: tool,
+          browserArgs: { from, to, ...(str(args.label) ? { label: str(args.label) } : {}) },
+          targetIds: tool === 'disconnect' ? [from, to] : [],
+          description: `${verb} two elements`,
+        },
+      };
+    }
+    case 'update_elements':
+      return planUpdate(args);
+    case 'move_into_frame': {
+      const ids = strList(args.ids);
+      const frame = str(args.frame);
+      if (!ids?.length) return refuse('Give the ids to move.');
+      if (!frame) return refuse('Give "frame": an existing frame id or a name for a new one.');
+      return {
+        ok: true,
+        plan: {
+          browserTool: tool,
+          browserArgs: { ids, frame },
+          targetIds: ids,
+          description: `Move ${plural(ids.length, 'element')} into "${frame}"`,
+        },
+      };
+    }
+    case 'delete_elements': {
+      const ids = strList(args.ids);
+      if (!ids?.length) return refuse('Give the ids to delete.');
+      return {
+        ok: true,
+        plan: {
+          browserTool: tool,
+          browserArgs: { ids },
+          targetIds: ids,
+          description: `Delete ${plural(ids.length, 'element')}`,
+        },
+      };
+    }
+    default:
+      return refuse(`"${tool}" is not a tool that changes the board.`);
+  }
+}
+
+function planDiagram(args: Record<string, unknown>): PlanResult {
+  const nodes = Array.isArray(args.nodes) ? (args.nodes as Record<string, unknown>[]) : null;
+  const edges = Array.isArray(args.edges) ? (args.edges as Record<string, unknown>[]) : [];
+  if (!nodes?.length) return refuse('Give at least one node.');
+  if (nodes.length > MAX_NODES) return refuse(`A diagram can have at most ${MAX_NODES} nodes.`);
+  if (edges.length > MAX_EDGES) return refuse(`A diagram can have at most ${MAX_EDGES} edges.`);
+
+  const ids = new Set<string>();
+  const cleanNodes: Array<{ id: string; label: string; shape: string }> = [];
+  for (const n of nodes) {
+    const id = str(n.id);
+    const label = typeof n.label === 'string' ? n.label : null;
+    if (!id || label === null) return refuse('Every node needs an "id" and a "label".');
+    if (ids.has(id)) return refuse(`Node id "${id}" is used twice.`);
+    const shape = n.shape === undefined ? 'rectangle' : String(n.shape);
+    if (!(SHAPES as readonly string[]).includes(shape)) {
+      return refuse(`Unknown shape "${shape}". Use ${SHAPES.join(', ')}.`);
+    }
+    ids.add(id);
+    cleanNodes.push({ id, label, shape });
+  }
+
+  const cleanEdges: Array<{ from: string; to: string; label?: string }> = [];
+  for (const e of edges) {
+    const from = str(e.from);
+    const to = str(e.to);
+    if (!from || !to) return refuse('Every edge needs "from" and "to".');
+    if (from === to) return refuse(`Edge "${from}" connects a node to itself.`);
+    for (const end of [from, to]) {
+      if (!ids.has(end) && !ALIAS.test(end)) {
+        return refuse(`Edge end "${end}" is neither a node in this diagram nor an existing element id.`);
+      }
+    }
+    cleanEdges.push({ from, to, ...(str(e.label) ? { label: str(e.label) as string } : {}) });
+  }
+
+  const direction = args.direction === 'down' ? 'down' : 'right';
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'create_diagram',
+      browserArgs: {
+        nodes: cleanNodes,
+        edges: cleanEdges,
+        direction,
+        ...(str(args.frame) ? { frame: str(args.frame) } : {}),
+        ...(str(args.near) ? { near: str(args.near) } : {}),
+      },
+      targetIds: [],
+      description: `Draw a diagram (${plural(cleanNodes.length, 'shape')}, ${plural(cleanEdges.length, 'connection')})`,
+    },
+  };
+}
+
+function planUpdate(args: Record<string, unknown>): PlanResult {
+  const updates = Array.isArray(args.updates) ? (args.updates as Record<string, unknown>[]) : null;
+  if (!updates?.length) return refuse('Give at least one update.');
+
+  const clean: Array<Record<string, unknown>> = [];
+  for (const u of updates) {
+    const id = str(u.id);
+    if (!id) return refuse('Every update needs an "id".');
+    const change: Record<string, unknown> = { id };
+    if (typeof u.label === 'string') change.label = u.label;
+    for (const key of ['strokeColor', 'backgroundColor'] as const) {
+      if (u[key] === undefined) continue;
+      const hex = toHex(u[key]);
+      if (!hex) return refuse(`"${String(u[key])}" is not a colour. Use a name or #rrggbb.`);
+      change[key] = hex;
+    }
+    if (Object.keys(change).length === 1) return refuse(`Update for "${id}" has nothing to change.`);
+    clean.push(change);
+  }
+  const targetIds = [...new Set(clean.map((c) => c.id as string))];
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'update_elements',
+      browserArgs: { updates: clean },
+      targetIds,
+      description: `Change ${plural(targetIds.length, 'element')}`,
+    },
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// slimResult — what the model reads back
+// ═══════════════════════════════════════════════════════════════
+
+const DROPPED = new Set([
+  'x',
+  'y',
+  'width',
+  'height',
+  'version',
+  'versionNonce',
+  'seed',
+  'updated',
+  'points',
+  'boundElements',
+  'rawId',
+]);
+
+function strip(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(strip);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([k]) => !DROPPED.has(k))
+        .map(([k, v]) => [k, strip(v)]),
+    );
+  }
+  return value;
+}
+
+export function slimResult(_tool: string, result: unknown): string {
+  const slim = strip(result);
+  if (slim && typeof slim === 'object' && !Array.isArray(slim)) {
+    const r = slim as Record<string, unknown>;
+    if (typeof r.total === 'number' && Array.isArray(r.elements) && r.elements.length < r.total) {
+      r.note = `showing ${r.elements.length} of ${r.total}`;
+    }
+  }
+  return JSON.stringify(slim);
+}
