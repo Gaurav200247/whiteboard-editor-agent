@@ -8,7 +8,13 @@ async function bootstrap() {
   const config = app.get(AppConfigService);
   app.enableCors({ origin: config.corsOrigins });
   await app.listen(config.port);
-  Logger.log(`Server listening on http://localhost:${config.port}`, 'Bootstrap');
-  Logger.log(`WebSocket http://localhost:${config.port}/socket.io/`, 'Bootstrap');
+  Logger.log(
+    `Server listening on http://localhost:${config.port}`,
+    'Bootstrap',
+  );
+  Logger.log(
+    `WebSocket http://localhost:${config.port}/socket.io/`,
+    'Bootstrap',
+  );
 }
 void bootstrap();

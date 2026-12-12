@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { AppConfigService } from '../config';
-import { toErrorMessage } from '../shared';
+import { asText, toErrorMessage } from '../shared';
 import { redactArgs } from './redact';
 
 export const TELEMETRY_DIR = 'TELEMETRY_DIR';
@@ -155,7 +155,7 @@ export class TelemetryService {
     }
     return {
       boardHash: createHash('sha256')
-        .update(String(r.boardId ?? 'board'))
+        .update(asText(r.boardId ?? 'board'))
         .digest('hex')
         .slice(0, 12),
       counts,

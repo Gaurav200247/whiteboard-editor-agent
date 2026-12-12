@@ -1,3 +1,4 @@
+import { asText } from '../shared';
 import { ANALYST_NAME, EDITOR_NAME } from './decision';
 import type {
   AgentConfig,
@@ -87,14 +88,16 @@ function conditionsText(where: unknown): string {
   if (!where || typeof where !== 'object') return 'all elements';
   const w = where as Record<string, unknown>;
   const parts: string[] = [];
-  if (w.type) parts.push(`type = ${String(w.type)}`);
+  if (w.type) parts.push(`type = ${asText(w.type)}`);
   if (w.text !== undefined) {
-    const text = Array.isArray(w.text) ? w.text.map(String).join(' or ') : String(w.text);
+    const text = Array.isArray(w.text)
+      ? w.text.map(asText).join(' or ')
+      : asText(w.text);
     parts.push(`text ${w.match === 'equals' ? '=' : 'contains'} ${text}`);
   }
-  if (w.color) parts.push(`colour = ${String(w.color)}`);
-  if (w.inFrame) parts.push(`in frame ${String(w.inFrame)}`);
-  if (w.connectedTo) parts.push(`connected to ${String(w.connectedTo)}`);
+  if (w.color) parts.push(`colour = ${asText(w.color)}`);
+  if (w.inFrame) parts.push(`in frame ${asText(w.inFrame)}`);
+  if (w.connectedTo) parts.push(`connected to ${asText(w.connectedTo)}`);
   return parts.length ? `where ${parts.join(', ')}` : 'all elements';
 }
 
@@ -110,7 +113,9 @@ export function elideContext(
   const total = messages.reduce((n, m) => n + (m.content?.length ?? 0), 0);
   if (total <= budget) return messages;
 
-  const toolIndexes = messages.flatMap((m, i) => (m.role === 'tool' ? [i] : []));
+  const toolIndexes = messages.flatMap((m, i) =>
+    m.role === 'tool' ? [i] : [],
+  );
   const old = new Set(keep > 0 ? toolIndexes.slice(0, -keep) : toolIndexes);
   return messages.map((m, i) =>
     old.has(i) && m.content && !m.content.startsWith(ELIDED_PREFIX)

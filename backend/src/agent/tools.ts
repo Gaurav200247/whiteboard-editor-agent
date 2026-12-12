@@ -1,3 +1,4 @@
+import { asText } from '../shared';
 import type { ToolDefinition } from './types/agent.types';
 
 // ═══════════════════════════════════════════════════════════════
@@ -68,13 +69,25 @@ export const QUERY_ELEMENTS = tool(
   {
     type: {
       type: 'string',
-      enum: ['rectangle', 'ellipse', 'diamond', 'text', 'sticky', 'frame', 'arrow'],
+      enum: [
+        'rectangle',
+        'ellipse',
+        'diamond',
+        'text',
+        'sticky',
+        'frame',
+        'arrow',
+      ],
     },
     text: {
       description: 'Label text to look for; a list matches any of its values.',
       anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
     },
-    match: { type: 'string', enum: ['contains', 'equals'], description: 'Default contains.' },
+    match: {
+      type: 'string',
+      enum: ['contains', 'equals'],
+      description: 'Default contains.',
+    },
     color: COLOR,
     inFrame: { type: 'string', description: 'A frame name or id.' },
     connectedTo: REF,
@@ -118,7 +131,10 @@ export const CREATE_DIAGRAM = tool(
       items: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: 'Your own short id, used by edges.' },
+          id: {
+            type: 'string',
+            description: 'Your own short id, used by edges.',
+          },
           label: { type: 'string' },
           shape: { type: 'string', enum: [...SHAPES] },
         },
@@ -130,15 +146,28 @@ export const CREATE_DIAGRAM = tool(
       items: {
         type: 'object',
         properties: {
-          from: { type: 'string', description: 'A node id from this call, or an existing element id.' },
-          to: { type: 'string', description: 'A node id from this call, or an existing element id.' },
+          from: {
+            type: 'string',
+            description: 'A node id from this call, or an existing element id.',
+          },
+          to: {
+            type: 'string',
+            description: 'A node id from this call, or an existing element id.',
+          },
           label: { type: 'string' },
         },
         required: ['from', 'to'],
       },
     },
-    direction: { type: 'string', enum: [...DIRECTIONS], description: 'Default right.' },
-    frame: { type: 'string', description: 'Put the diagram in a new frame with this title.' },
+    direction: {
+      type: 'string',
+      enum: [...DIRECTIONS],
+      description: 'Default right.',
+    },
+    frame: {
+      type: 'string',
+      description: 'Put the diagram in a new frame with this title.',
+    },
     near: { ...REF, description: 'Place the diagram beside this element.' },
   },
   ['nodes', 'edges'],
@@ -177,7 +206,10 @@ export const MOVE_INTO_FRAME = tool(
   'Put elements into a frame: an existing frame (id) or a new one (a name). Asks the user first.',
   {
     ids: { type: 'array', items: { type: 'string' } },
-    frame: { type: 'string', description: 'An existing frame id, or the title for a new frame.' },
+    frame: {
+      type: 'string',
+      description: 'An existing frame id, or the title for a new frame.',
+    },
   },
   ['ids', 'frame'],
 );
@@ -226,8 +258,7 @@ export interface WritePlan {
 }
 
 export type PlanResult =
-  | { ok: true; plan: WritePlan }
-  | { ok: false; error: string };
+  { ok: true; plan: WritePlan } | { ok: false; error: string };
 
 const refuse = (error: string): PlanResult => ({ ok: false, error });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -266,7 +297,11 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
         ok: true,
         plan: {
           browserTool: tool,
-          browserArgs: { from, to, ...(str(args.label) ? { label: str(args.label) } : {}) },
+          browserArgs: {
+            from,
+            to,
+            ...(str(args.label) ? { label: str(args.label) } : {}),
+          },
           targetIds: tool === 'disconnect' ? [from, to] : [],
           description: `${verb} two elements`,
         },
@@ -278,7 +313,10 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
       const ids = strList(args.ids);
       const frame = str(args.frame);
       if (!ids?.length) return refuse('Give the ids to move.');
-      if (!frame) return refuse('Give "frame": an existing frame id or a name for a new one.');
+      if (!frame)
+        return refuse(
+          'Give "frame": an existing frame id or a name for a new one.',
+        );
       return {
         ok: true,
         plan: {
@@ -308,20 +346,27 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
 }
 
 function planDiagram(args: Record<string, unknown>): PlanResult {
-  const nodes = Array.isArray(args.nodes) ? (args.nodes as Record<string, unknown>[]) : null;
-  const edges = Array.isArray(args.edges) ? (args.edges as Record<string, unknown>[]) : [];
+  const nodes = Array.isArray(args.nodes)
+    ? (args.nodes as Record<string, unknown>[])
+    : null;
+  const edges = Array.isArray(args.edges)
+    ? (args.edges as Record<string, unknown>[])
+    : [];
   if (!nodes?.length) return refuse('Give at least one node.');
-  if (nodes.length > MAX_NODES) return refuse(`A diagram can have at most ${MAX_NODES} nodes.`);
-  if (edges.length > MAX_EDGES) return refuse(`A diagram can have at most ${MAX_EDGES} edges.`);
+  if (nodes.length > MAX_NODES)
+    return refuse(`A diagram can have at most ${MAX_NODES} nodes.`);
+  if (edges.length > MAX_EDGES)
+    return refuse(`A diagram can have at most ${MAX_EDGES} edges.`);
 
   const ids = new Set<string>();
   const cleanNodes: Array<{ id: string; label: string; shape: string }> = [];
   for (const n of nodes) {
     const id = str(n.id);
     const label = typeof n.label === 'string' ? n.label : null;
-    if (!id || label === null) return refuse('Every node needs an "id" and a "label".');
+    if (!id || label === null)
+      return refuse('Every node needs an "id" and a "label".');
     if (ids.has(id)) return refuse(`Node id "${id}" is used twice.`);
-    const shape = n.shape === undefined ? 'rectangle' : String(n.shape);
+    const shape = n.shape === undefined ? 'rectangle' : asText(n.shape);
     if (!(SHAPES as readonly string[]).includes(shape)) {
       return refuse(`Unknown shape "${shape}". Use ${SHAPES.join(', ')}.`);
     }
@@ -337,10 +382,16 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
     if (from === to) return refuse(`Edge "${from}" connects a node to itself.`);
     for (const end of [from, to]) {
       if (!ids.has(end) && !ALIAS.test(end)) {
-        return refuse(`Edge end "${end}" is neither a node in this diagram nor an existing element id.`);
+        return refuse(
+          `Edge end "${end}" is neither a node in this diagram nor an existing element id.`,
+        );
       }
     }
-    cleanEdges.push({ from, to, ...(str(e.label) ? { label: str(e.label) as string } : {}) });
+    cleanEdges.push({
+      from,
+      to,
+      ...(str(e.label) ? { label: str(e.label) as string } : {}),
+    });
   }
 
   const direction = args.direction === 'down' ? 'down' : 'right';
@@ -362,7 +413,9 @@ function planDiagram(args: Record<string, unknown>): PlanResult {
 }
 
 function planUpdate(args: Record<string, unknown>): PlanResult {
-  const updates = Array.isArray(args.updates) ? (args.updates as Record<string, unknown>[]) : null;
+  const updates = Array.isArray(args.updates)
+    ? (args.updates as Record<string, unknown>[])
+    : null;
   if (!updates?.length) return refuse('Give at least one update.');
 
   const clean: Array<Record<string, unknown>> = [];
@@ -374,10 +427,14 @@ function planUpdate(args: Record<string, unknown>): PlanResult {
     for (const key of ['strokeColor', 'backgroundColor'] as const) {
       if (u[key] === undefined) continue;
       const hex = toHex(u[key]);
-      if (!hex) return refuse(`"${String(u[key])}" is not a colour. Use a name or #rrggbb.`);
+      if (!hex)
+        return refuse(
+          `"${asText(u[key])}" is not a colour. Use a name or #rrggbb.`,
+        );
       change[key] = hex;
     }
-    if (Object.keys(change).length === 1) return refuse(`Update for "${id}" has nothing to change.`);
+    if (Object.keys(change).length === 1)
+      return refuse(`Update for "${id}" has nothing to change.`);
     clean.push(change);
   }
   const targetIds = [...new Set(clean.map((c) => c.id as string))];
@@ -426,7 +483,11 @@ export function slimResult(_tool: string, result: unknown): string {
   const slim = strip(result);
   if (slim && typeof slim === 'object' && !Array.isArray(slim)) {
     const r = slim as Record<string, unknown>;
-    if (typeof r.total === 'number' && Array.isArray(r.elements) && r.elements.length < r.total) {
+    if (
+      typeof r.total === 'number' &&
+      Array.isArray(r.elements) &&
+      r.elements.length < r.total
+    ) {
       r.note = `showing ${r.elements.length} of ${r.total}`;
     }
   }

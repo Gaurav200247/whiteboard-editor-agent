@@ -1,4 +1,11 @@
-const KEEP_STRINGS = new Set(['direction', 'shape', 'type', 'match', 'strokeColor', 'backgroundColor']);
+const KEEP_STRINGS = new Set([
+  'direction',
+  'shape',
+  'type',
+  'match',
+  'strokeColor',
+  'backgroundColor',
+]);
 
 /**
  * A tool's arguments with the user's data taken out: text becomes its length,
@@ -10,7 +17,11 @@ export function redactArgs(
 ): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(args).map(([key, value]) => {
-      if (tool === 'update_elements' && key === 'updates' && Array.isArray(value)) {
+      if (
+        tool === 'update_elements' &&
+        key === 'updates' &&
+        Array.isArray(value)
+      ) {
         const fields = new Set<string>();
         for (const u of value) {
           if (u && typeof u === 'object') {
@@ -23,8 +34,10 @@ export function redactArgs(
       if (typeof value === 'string') {
         return [key, KEEP_STRINGS.has(key) ? value : { len: value.length }];
       }
-      if (typeof value === 'number' || typeof value === 'boolean') return [key, value];
-      if (value && typeof value === 'object') return [key, { keys: Object.keys(value).length }];
+      if (typeof value === 'number' || typeof value === 'boolean')
+        return [key, value];
+      if (value && typeof value === 'object')
+        return [key, { keys: Object.keys(value).length }];
       return [key, null];
     }),
   );

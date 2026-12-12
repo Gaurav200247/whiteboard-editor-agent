@@ -34,7 +34,10 @@ const lastUser = (messages: ChatMessage[]) => messages.at(-1)?.content ?? '';
 describe('stepMessages', () => {
   it('starts with the agent prompt and ends with the question', () => {
     const msgs = stepMessages(config('analyst'), request(), []);
-    expect(msgs[0]).toEqual({ role: 'system', content: 'You are the analyst.' });
+    expect(msgs[0]).toEqual({
+      role: 'system',
+      content: 'You are the analyst.',
+    });
     expect(lastUser(msgs)).toBe('delete the auth boxes');
   });
 
@@ -44,7 +47,9 @@ describe('stepMessages', () => {
       request({ selections: [{ id: 'el_1', label: 'Auth' }, { id: 'el_2' }] }),
       [],
     );
-    expect(lastUser(msgs)).toContain('(Elements I selected for context: el_1 "Auth", el_2)');
+    expect(lastUser(msgs)).toContain(
+      '(Elements I selected for context: el_1 "Auth", el_2)',
+    );
   });
 
   it('keeps the last 10 chat turns and cuts long answers to 2000 characters', () => {
@@ -56,7 +61,9 @@ describe('stepMessages', () => {
     const users = msgs.filter((m) => m.role === 'user');
     expect(users).toHaveLength(11);
     expect(users[0].content).toBe('q2');
-    expect(msgs.find((m) => m.content?.startsWith('xxx'))?.content).toHaveLength(2000);
+    expect(
+      msgs.find((m) => m.content?.startsWith('xxx'))?.content,
+    ).toHaveLength(2000);
   });
 
   it('tells the editor what the analyst found, and warns when only some matches were shown', () => {
@@ -97,7 +104,9 @@ describe('stepMessages', () => {
       total: 1,
     }));
     const text = lastUser(
-      stepMessages(config(EDITOR_NAME), request(), [analystStep({ foundElements: lookups })]),
+      stepMessages(config(EDITOR_NAME), request(), [
+        analystStep({ foundElements: lookups }),
+      ]),
     );
     expect(text).not.toContain('el_1 ');
     expect(text).toContain('el_6');
@@ -125,12 +134,18 @@ describe('elideContext', () => {
   });
 
   it('leaves everything alone under the budget', () => {
-    const messages: ChatMessage[] = [{ role: 'system', content: 's' }, tool(0, 100), tool(1, 100)];
+    const messages: ChatMessage[] = [
+      { role: 'system', content: 's' },
+      tool(0, 100),
+      tool(1, 100),
+    ];
     expect(elideContext(messages)).toEqual(messages);
   });
 
   it('does not mutate its input', () => {
-    const messages: ChatMessage[] = Array.from({ length: 8 }, (_, i) => tool(i, 20_000));
+    const messages: ChatMessage[] = Array.from({ length: 8 }, (_, i) =>
+      tool(i, 20_000),
+    );
     const before = messages[0].content;
     elideContext(messages);
     expect(messages[0].content).toBe(before);

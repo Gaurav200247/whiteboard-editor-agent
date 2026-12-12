@@ -28,7 +28,12 @@ describe('tool sets', () => {
       ].sort(),
     );
     expect([...CONFIRM_TOOLS].sort()).toEqual(
-      ['delete_elements', 'disconnect', 'move_into_frame', 'update_elements'].sort(),
+      [
+        'delete_elements',
+        'disconnect',
+        'move_into_frame',
+        'update_elements',
+      ].sort(),
     );
     expect(DELETE_ELEMENTS.function.name).toBe('delete_elements');
   });
@@ -36,17 +41,26 @@ describe('tool sets', () => {
 
 describe('planWrite create_diagram', () => {
   it('refuses more than 40 nodes', () => {
-    expect(err(planWrite('create_diagram', { nodes: nodes(41), edges: [] }))).toContain('40');
+    expect(
+      err(planWrite('create_diagram', { nodes: nodes(41), edges: [] })),
+    ).toContain('40');
   });
 
   it('refuses more than 80 edges', () => {
     const edges = Array.from({ length: 81 }, () => ({ from: 'n0', to: 'n1' }));
-    expect(err(planWrite('create_diagram', { nodes: nodes(2), edges }))).toContain('80');
+    expect(
+      err(planWrite('create_diagram', { nodes: nodes(2), edges })),
+    ).toContain('80');
   });
 
   it('refuses a duplicate node id and names it', () => {
-    const dup = [{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }];
-    expect(err(planWrite('create_diagram', { nodes: dup, edges: [] }))).toContain('"a"');
+    const dup = [
+      { id: 'a', label: 'A' },
+      { id: 'a', label: 'B' },
+    ];
+    expect(
+      err(planWrite('create_diagram', { nodes: dup, edges: [] })),
+    ).toContain('"a"');
   });
 
   it('refuses a self-loop', () => {
@@ -76,7 +90,10 @@ describe('planWrite create_diagram', () => {
   it('plans a valid diagram', () => {
     const r = planWrite('create_diagram', {
       nodes: nodes(3),
-      edges: [{ from: 'n0', to: 'n1' }, { from: 'n1', to: 'n2', label: 'yes' }],
+      edges: [
+        { from: 'n0', to: 'n1' },
+        { from: 'n1', to: 'n2', label: 'yes' },
+      ],
     });
     if (!r.ok) throw new Error(r.error);
     expect(r.plan.browserTool).toBe('create_diagram');
@@ -96,9 +113,9 @@ describe('planWrite create_diagram', () => {
 
 describe('planWrite update_elements', () => {
   it('refuses an update that changes nothing', () => {
-    expect(err(planWrite('update_elements', { updates: [{ id: 'el_a' }] }))).toContain(
-      'nothing to change',
-    );
+    expect(
+      err(planWrite('update_elements', { updates: [{ id: 'el_a' }] })),
+    ).toContain('nothing to change');
   });
 
   it('turns colour names into hex and records the targets', () => {
@@ -129,12 +146,16 @@ describe('planWrite other writes', () => {
 
   it('connect and disconnect refuse the same element on both ends', () => {
     expect(planWrite('connect', { from: 'el_a', to: 'el_a' }).ok).toBe(false);
-    expect(planWrite('disconnect', { from: 'el_a', to: 'el_a' }).ok).toBe(false);
+    expect(planWrite('disconnect', { from: 'el_a', to: 'el_a' }).ok).toBe(
+      false,
+    );
   });
 
   it('move_into_frame needs a frame', () => {
     expect(planWrite('move_into_frame', { ids: ['el_a'] }).ok).toBe(false);
-    expect(planWrite('move_into_frame', { ids: ['el_a'], frame: 'Data' }).ok).toBe(true);
+    expect(
+      planWrite('move_into_frame', { ids: ['el_a'], frame: 'Data' }).ok,
+    ).toBe(true);
   });
 
   it('refuses a tool that is not a write', () => {
@@ -153,7 +174,9 @@ describe('slimResult', () => {
 
   it('notes when a list was cut short', () => {
     const elements = Array.from({ length: 80 }, (_, i) => ({ id: `el_${i}` }));
-    const out = JSON.parse(slimResult('query_elements', { total: 120, elements })) as {
+    const out = JSON.parse(
+      slimResult('query_elements', { total: 120, elements }),
+    ) as {
       note?: string;
     };
     expect(out.note).toBe('showing 80 of 120');

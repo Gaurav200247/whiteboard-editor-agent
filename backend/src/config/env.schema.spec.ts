@@ -16,11 +16,17 @@ describe('parseEnv', () => {
   });
 
   it('turns telemetry off with TELEMETRY_ENABLED=false', () => {
-    expect(parseEnv({ TELEMETRY_ENABLED: 'false' }).telemetryEnabled).toBe(false);
+    expect(parseEnv({ TELEMETRY_ENABLED: 'false' }).telemetryEnabled).toBe(
+      false,
+    );
   });
 
   it('trims pasted api keys and treats blank as unset', () => {
-    expect(parseEnv({ INCEPTION_API_KEY: ' abc \r\n' }).inceptionApiKey).toBe('abc');
-    expect(parseEnv({ OPENROUTER_API_KEY: '  ' }).openrouterApiKey).toBeUndefined();
+    expect(parseEnv({ INCEPTION_API_KEY: ' abc \r\n' }).inceptionApiKey).toBe(
+      'abc',
+    );
+    expect(
+      parseEnv({ OPENROUTER_API_KEY: '  ' }).openrouterApiKey,
+    ).toBeUndefined();
   });
 });

@@ -18,7 +18,10 @@ const call = (outcome: ToolCallRecord['outcome']): ToolCallRecord => ({
 
 const make = (enabled = true) => {
   const dir = mkdtempSync(join(tmpdir(), 'tele-'));
-  const svc = new TelemetryService({ telemetryEnabled: enabled } as AppConfigService, dir);
+  const svc = new TelemetryService(
+    { telemetryEnabled: enabled } as AppConfigService,
+    dir,
+  );
   return { svc, dir };
 };
 const flush = () => new Promise((r) => setTimeout(r, 50));

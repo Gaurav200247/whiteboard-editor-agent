@@ -1,9 +1,4 @@
-import {
-  MAX_STEPS,
-  guardDecision,
-  repeatEnds,
-  ruleNextStep,
-} from './decision';
+import { MAX_STEPS, guardDecision, repeatEnds, ruleNextStep } from './decision';
 import type { Decision, NextStep, StepRecord } from './types/agent.types';
 
 const step = (agent: string, over: Partial<StepRecord> = {}): StepRecord => ({
@@ -22,7 +17,11 @@ const pick = (
   choice: NextStep,
   confidence: number,
   wants = 0,
-): Decision<NextStep> => ({ choice, confidence, flags: { wants_change: wants } });
+): Decision<NextStep> => ({
+  choice,
+  confidence,
+  flags: { wants_change: wants },
+});
 
 describe('guardDecision', () => {
   it('follows analyse -> edit -> answer when the decision model is unreachable', () => {
@@ -41,11 +40,15 @@ describe('guardDecision', () => {
       guard: 'change_not_made',
       fallback: true,
     });
-    expect(guardDecision(pick('answer', 0.9, 0.8), [analyst()]).step).toBe('edit');
+    expect(guardDecision(pick('answer', 0.9, 0.8), [analyst()]).step).toBe(
+      'edit',
+    );
   });
 
   it('lets an answer stand once the editor has run', () => {
-    expect(guardDecision(pick('answer', 0.9, 0.8), [analyst(), editor()])).toEqual({
+    expect(
+      guardDecision(pick('answer', 0.9, 0.8), [analyst(), editor()]),
+    ).toEqual({
       step: 'answer',
       guard: null,
       fallback: false,
@@ -85,8 +88,14 @@ describe('ruleNextStep', () => {
 
   it('asks the decision model again only when a follow-up was requested', () => {
     expect(ruleNextStep([editor()], 0.7)).toBe('ask_jev_analyse_or_answer');
-    expect(ruleNextStep([editor()], 0.2)).toEqual({ step: 'answer', guard: 'change_done' });
-    expect(ruleNextStep([editor()], null)).toEqual({ step: 'answer', guard: 'change_done' });
+    expect(ruleNextStep([editor()], 0.2)).toEqual({
+      step: 'answer',
+      guard: 'change_done',
+    });
+    expect(ruleNextStep([editor()], null)).toEqual({
+      step: 'answer',
+      guard: 'change_done',
+    });
   });
 });
 
