@@ -1,0 +1,160 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { ToolContext, WriteResult } from "../../types";
+import { buildSceneIndex, type BoardItem } from "../../utils";
+import { touch } from "../../utils/touch";
+import { NOTHING_LEFT, tryResolve } from "./targets";
+import { makeWriteHandler } from "./write-context";
+
+export interface Update {
+  id: string;
+  label?: string;
+  strokeColor?: string;
+  backgroundColor?: string;
+}
+
+const PADDING = 10;
+const DEFAULT_FONT_SIZE = 20;
+const LINE_HEIGHT = 1.25;
+const CHAR_WIDTH = 0.55;
+
+interface TextLike {
+  type: string;
+  id: string;
+  isDeleted?: boolean;
+  containerId?: string | null;
+  fontSize?: number;
+}
+
+/** Greedy word wrap to a character budget; a word longer than the budget keeps its own line. */
+function wrap(text: string, maxChars: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      if (line && line.length + 1 + word.length > maxChars) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = line ? `${line} ${word}` : word;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function replace(
+  elements: ExcalidrawElement[],
+  patches: Map<string, Record<string, unknown>>,
+): ExcalidrawElement[] {
+  return elements.map((e) => {
+    const patch = patches.get(e.id);
+    return patch ? touch(e, patch) : e;
+  });
+}
+
+function setLabel(
+  elements: ExcalidrawElement[],
+  item: BoardItem,
+  label: string,
+): ExcalidrawElement[] {
+  if (item.type === "frame") return replace(elements, new Map([[item.rawId, { name: label }]]));
+
+  if (item.type === "text") {
+    const fontSize = (item.raw as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
+    const lines = label.split("\n");
+    const width = Math.max(...lines.map((l) => l.length)) * fontSize * CHAR_WIDTH;
+    return replace(
+      elements,
+      new Map([
+        [item.rawId, { text: label, originalText: label, width, height: lines.length * fontSize * LINE_HEIGHT }],
+      ]),
+    );
+  }
+
+  const textEl = elements.find((e) => {
+    const t = e as unknown as TextLike;
+    return t.type === "text" && t.containerId === item.rawId && !t.isDeleted;
+  });
+  if (!textEl) {
+    throw new Error(`"${item.label || item.type}" has no text to change.`);
+  }
+
+  const container = item.raw;
+  const fontSize = (textEl as unknown as TextLike).fontSize ?? DEFAULT_FONT_SIZE;
+  const charWidth = fontSize * CHAR_WIDTH;
+  const lineHeight = fontSize * LINE_HEIGHT;
+  const maxChars = Math.max(4, Math.floor((container.width - PADDING * 2) / charWidth));
+  const lines = wrap(label, maxChars);
+  const textWidth = Math.min(
+    container.width - PADDING * 2,
+    Math.max(...lines.map((l) => l.length)) * charWidth,
+  );
+  const textHeight = lines.length * lineHeight;
+
+  const patches = new Map<string, Record<string, unknown>>();
+  if (item.type === "arrow") {
+    patches.set(textEl.id, {
+      text: lines.join("\n"),
+      originalText: label,
+      width: textWidth,
+      height: textHeight,
+    });
+  } else {
+    const height = Math.max(container.height, textHeight + PADDING * 2);
+    patches.set(textEl.id, {
+      text: lines.join("\n"),
+      originalText: label,
+      width: textWidth,
+      height: textHeight,
+      x: container.x + (container.width - textWidth) / 2,
+      y: container.y + (height - textHeight) / 2,
+    });
+    if (height > container.height) patches.set(container.id, { height });
+  }
+  return replace(elements, patches);
+}
+
+function applyUpdate(elements: ExcalidrawElement[], item: BoardItem, u: Update): ExcalidrawElement[] {
+  let next = elements;
+  if (u.label !== undefined) next = setLabel(next, item, String(u.label));
+
+  const patch: Record<string, unknown> = {};
+  if (u.strokeColor) patch.strokeColor = u.strokeColor;
+  if (u.backgroundColor) {
+    patch.backgroundColor = u.backgroundColor;
+    const before = item.raw.backgroundColor;
+    // A transparent shape needs a solid fill for a new background to show.
+    if (!before || before === "transparent") patch.fillStyle = "solid";
+  }
+  return Object.keys(patch).length ? replace(next, new Map([[item.rawId, patch]])) : next;
+}
+
+/** Renames and recolours elements. Ids that vanished since the agent looked are skipped and reported. */
+export function updateElements(ctx: ToolContext, args: { updates: Update[] }): WriteResult {
+  if (!Array.isArray(args.updates)) throw new Error('"updates" must be a list.');
+  const index = buildSceneIndex(ctx.elements);
+  let elements = [...ctx.elements];
+  const changed = new Map<string, string>();
+  const skipped: string[] = [];
+
+  for (const u of args.updates) {
+    const item = tryResolve(index, u.id);
+    if (!item) {
+      skipped.push(u.id);
+      continue;
+    }
+    elements = applyUpdate(elements, item, u);
+    changed.set(item.alias, item.label);
+  }
+  if (!changed.size) throw new Error(NOTHING_LEFT);
+
+  return {
+    elements,
+    changedIds: [...changed.keys()],
+    createdIds: [],
+    summary: { skipped, changed: [...changed].map(([id, label]) => ({ id, label })) },
+  };
+}
+
+export const updateElementsTool = makeWriteHandler(updateElements);

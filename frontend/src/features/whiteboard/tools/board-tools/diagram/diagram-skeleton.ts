@@ -8,6 +8,7 @@ import {
   type SceneIndex,
 } from "../../utils";
 import { connectRects, type Layout } from "../../utils/elk-layout";
+import { touch } from "../../utils/touch";
 
 export interface DiagramNode {
   id: string;
@@ -149,15 +150,6 @@ export function attachExistingBindings(
   current: readonly ExcalidrawElement[],
   bindings: ExistingBinding[],
 ): { created: ExcalidrawElement[]; current: ExcalidrawElement[] } {
-  const touch = (e: ExcalidrawElement, patch: Record<string, unknown>): ExcalidrawElement =>
-    ({
-      ...e,
-      ...patch,
-      version: e.version + 1,
-      versionNonce: Math.floor(Math.random() * 2 ** 31),
-      updated: Date.now(),
-    }) as ExcalidrawElement;
-
   let nextCreated = [...created];
   let nextCurrent = [...current];
   for (const b of bindings) {

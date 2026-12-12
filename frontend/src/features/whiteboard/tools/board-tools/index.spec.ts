@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BOARD_TOOLS, runBoardTool } from "./index";
 
 describe("board tool registry", () => {
-  it("offers every read tool the backend can call", () => {
+  it("offers every tool the backend can call", () => {
     for (const name of [
       "describe_board",
       "query_elements",
@@ -10,6 +10,12 @@ describe("board tool registry", () => {
       "get_connections",
       "read_elements",
       "get_selection",
+      "create_diagram",
+      "connect",
+      "update_elements",
+      "move_into_frame",
+      "disconnect",
+      "delete_elements",
     ]) {
       expect(BOARD_TOOLS[name], name).toBeTypeOf("function");
     }
