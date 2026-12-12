@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button, Tooltip } from "@heroui/react";
 import { restoreElements } from "@excalidraw/excalidraw";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
-import { toggleDark } from "../../settings/store/ui.slice";
+import { toggleDark, toggleLedgerMode } from "../../settings/store/ui.slice";
 import { nameSet, saveStateSet } from "../../whiteboard/store/board.slice";
 import type { SaveState } from "../../whiteboard/store/board.slice";
 import { maybeBoardApi } from "../../whiteboard/lib/board-api";
@@ -14,8 +15,12 @@ import {
   ExportIcon,
   ImportIcon,
   MoonIcon,
+  SparkleIcon,
   SunIcon,
 } from "../../../components/icons";
+
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const SHORTCUT_LABEL = IS_MAC ? "⌘J" : "Ctrl J";
 
 /**
  * Quiet by default, loud only on change: a muted "Saved" at rest, a pulsing
@@ -100,6 +105,40 @@ export default function TopAppBar() {
   const dark = useAppSelector((s) => s.ui.dark);
   const boardName = useAppSelector((s) => s.board.name);
   const saveState = useAppSelector((s) => s.board.saveState);
+  const ledgerMode = useAppSelector((s) => s.ui.ledgerMode);
+  const runStatus = useAppSelector((s) => s.agent.status);
+  const reduceMotion = useReducedMotion();
+  const [unreadFlag, setUnread] = useState(false);
+  const prevRunStatusRef = useRef(runStatus);
+  const ledgerIsOpen = ledgerMode === "open";
+  const running = runStatus === "running";
+  const unread = unreadFlag && !ledgerIsOpen;
+  const aiLabel = ledgerIsOpen ? "Hide agent panel" : "Ask AI";
+
+  const toggleAgentPanel = () => {
+    setUnread(false);
+    dispatch(toggleLedgerMode());
+  };
+
+  // A run that finishes while the panel is hidden leaves an unread dot on the Ask AI button.
+  useEffect(() => {
+    const prev = prevRunStatusRef.current;
+    prevRunStatusRef.current = runStatus;
+    if (prev === "running" && runStatus !== "running" && !ledgerIsOpen) setUnread(true);
+  }, [runStatus, ledgerIsOpen]);
+
+  // Ctrl/Cmd+J toggles the agent panel from anywhere (Ctrl/Cmd+K is the composer's own focus shortcut).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setUnread(false);
+        dispatch(toggleLedgerMode());
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dispatch]);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -265,6 +304,46 @@ export default function TopAppBar() {
         <IconAction label={dark ? "Light mode" : "Dark mode"} onPress={() => dispatch(toggleDark())}>
           {dark ? <SunIcon className="w-4 h-4" /> : <MoonIcon className="w-4 h-4" />}
         </IconAction>
+        <Tooltip.Root>
+          <Tooltip.Trigger>
+            <button
+              type="button"
+              aria-pressed={ledgerIsOpen}
+              aria-label={unread ? `${aiLabel} (new answer)` : aiLabel}
+              aria-keyshortcuts={IS_MAC ? "Meta+J" : "Control+J"}
+              onClick={toggleAgentPanel}
+              className={`relative inline-flex items-center gap-1.5 h-8 pointer-coarse:h-11 px-3 rounded-[var(--radius)] border text-[13px] font-medium whitespace-nowrap cursor-pointer transition-[background-color,border-color,color] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                ledgerIsOpen
+                  ? "border-accent/45 bg-accent/10 text-foreground hover:bg-accent/15"
+                  : "border-divider bg-(--surface) dark:bg-default-200/60 text-foreground hover:border-default-300 hover:bg-default-50 dark:hover:bg-default-200"
+              }`}
+            >
+              <motion.span
+                className="inline-flex text-accent"
+                animate={running && !reduceMotion ? { rotate: [0, 18, -12, 0], scale: [1, 1.12, 1] } : { rotate: 0, scale: 1 }}
+                transition={running ? { duration: 1.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
+              >
+                <SparkleIcon className="w-3.5 h-3.5" />
+              </motion.span>
+              <span className="hidden sm:inline leading-none">{running ? "Working…" : "Ask AI"}</span>
+              <AnimatePresence>
+                {unread && (
+                  <motion.span
+                    aria-hidden
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0 }}
+                    transition={{ type: "spring", stiffness: 600, damping: 22 }}
+                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-accent ring-2 ring-default-100"
+                  />
+                )}
+              </AnimatePresence>
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Content placement="bottom" arrowBoundaryOffset={0}>
+            {aiLabel} · {SHORTCUT_LABEL}
+          </Tooltip.Content>
+        </Tooltip.Root>
       </div>
     </header>
   );

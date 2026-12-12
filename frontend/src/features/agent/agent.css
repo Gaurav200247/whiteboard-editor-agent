@@ -1,0 +1,521 @@
+/*
+ * Agent shell — "Second Cursor" direction (taste/01-second-cursor.html).
+ * Scoped entirely under .agent-shell so it never leaks into the rest of
+ * the app chrome (which stays on the Geist/HeroUI system). Dark mode
+ * follows the app's real `.dark` class on <html>, not a separate flag.
+ */
+
+.agent-shell {
+  --font-ui: "Hanken Grotesk", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, monospace;
+  --bg: #ECEEF2; --surface: #FFFFFF; --surface-2: #F5F6F8; --line: #E3E6EB; --line-strong: #CBD0D8;
+  --ink: #131720; --ink-2: #485061; --ink-3: #6F7788;
+  --agent: #3350F2; --agent-ink: #FFFFFF;
+  --write: #E39B00; --write-ink: #1E1400;
+  --ok: #128A58; --err: #D6363D; --err-soft: #FCEBEC; --flag-row: #FCE8E7; --top-row: #E3F4EA;
+  --shadow-1: 0 1px 2px rgb(19 23 32 / .06), 0 3px 10px rgb(19 23 32 / .05);
+  --shadow-2: 0 2px 6px rgb(19 23 32 / .07), 0 16px 40px rgb(19 23 32 / .13);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  /* Floating agent UI over the board: a step off the canvas surface so it never blends into the drawing. */
+  --raised: #F7F8FE; --raised-line: color-mix(in oklab, var(--agent) 26%, var(--line-strong));
+  --shadow-float: 0 2px 6px rgb(19 23 32 / .08), 0 18px 44px rgb(19 23 32 / .18);
+
+  container: agent-shell / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.dark .agent-shell {
+  --bg: #0B0D11; --surface: #14171D; --surface-2: #1A1E25; --line: #252A33; --line-strong: #353C48;
+  --ink: #E8EBF1; --ink-2: #AAB1BE; --ink-3: #7F8796;
+  --agent: #8394FF; --agent-ink: #0B0D11;
+  --write: #F4BC45; --err: #FF6F74; --err-soft: rgb(255 111 116 / .12); --flag-row: rgb(255 111 116 / .11); --top-row: rgb(76 201 142 / .13);
+  --ok: #4CC98E;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .4), 0 3px 10px rgb(0 0 0 / .3);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / .4), 0 18px 44px rgb(0 0 0 / .55);
+  --raised: #1F2431; --raised-line: color-mix(in oklab, var(--agent) 34%, var(--line-strong));
+  --shadow-float: inset 0 1px 0 rgb(255 255 255 / .05), 0 4px 12px rgb(0 0 0 / .5), 0 24px 60px rgb(0 0 0 / .65);
+}
+
+.agent-shell .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.agent-shell .hide { display: none !important; }
+.agent-shell ::selection { background: color-mix(in oklab, var(--agent) 24%, transparent); }
+.agent-shell button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.agent-shell :focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; border-radius: 6px; }
+
+.agent-shell .btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ink-2); background: var(--surface); }
+.agent-shell .btn:hover { background: var(--surface-2); color: var(--ink); }
+.agent-shell .btn.primary { background: var(--ink); color: var(--surface); border-color: transparent; }
+.agent-shell .btn.primary:hover { background: color-mix(in oklab, var(--ink) 85%, var(--surface)); color: var(--surface); }
+.agent-shell .btn.icon { width: 30px; padding: 0; justify-content: center; }
+
+/* ── Body layout ─────────────────────────────────────────── */
+.agent-shell .body { flex: 1; min-height: 0; display: flex; }
+.agent-shell .body[hidden] { display: none; }
+.agent-shell .board-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--surface); }
+.agent-shell .univer-mount { position: absolute; inset: 0; transition: filter .5s, opacity .5s; }
+
+/* Univer's toolbar wrapper picks its background from Univer's own internal
+   dark-mode class, which can end up out of step with the app's actual theme
+   (toggleDarkMode() runs in an effect, a render tick after the app's own
+   light/dark class lands). Pinning it to our theme token — higher
+   specificity than Univer's own `:where(.univer-dark, …)` rules, which
+   count for zero — keeps this sliver of chrome visually married to the
+   rest of the app regardless. */
+.agent-shell .univer-mount .univer-bg-white,
+.agent-shell .univer-mount .univer-bg-gray-800 { background-color: var(--surface) !important; }
+
+/* Univer's own ribbon-tab strip (Start/Formulas/Data/…) is hidden — the
+   topbar's RibbonTabs drives the same ribbon service instead, so the tab
+   switcher lives next to the Sheet/Agents toggle rather than as its own
+   band inside the sheet panel. This is the strip's exact, verified DOM
+   shape: the first child of the header that also holds the toolbar. */
+.agent-shell .univer-mount header > .univer-relative.univer-select-none.univer-h-9 { display: none; }
+
+/* ── Overlay: selection box, cursor flag, write head, trail ─ */
+/* Univer paints its row/column headers on a canvas at z-index 8; agent layers sit above it. */
+.agent-shell .cells-clip { position: absolute; z-index: 10; overflow: hidden; pointer-events: none; }
+.agent-shell .cmarks, .agent-shell .sel-extras { position: absolute; inset: 0; pointer-events: none; }
+.agent-shell .cmark { position: absolute; width: 0; height: 0; border: 4px solid transparent; border-top-color: var(--agent); border-right-color: var(--agent); animation: agent-pop .35s var(--ease) both; }
+.agent-shell .hdr-lit { position: absolute; z-index: 10; pointer-events: none; opacity: 0; background: color-mix(in oklab, var(--agent) 16%, transparent); transition: left .6s var(--ease), top .6s var(--ease), width .6s var(--ease), height .6s var(--ease), opacity .3s; }
+.agent-shell .hdr-lit.on { opacity: 1; }
+.agent-shell .sel { position: absolute; z-index: 1; pointer-events: none; border-radius: 2px; opacity: 0; border: 1.5px solid var(--agent); background: color-mix(in oklab, var(--agent) 6%, transparent); overflow: hidden; transition: left .6s var(--ease), top .6s var(--ease), width .6s var(--ease), height .6s var(--ease), opacity .3s, border-color .3s, background-color .3s; }
+.agent-shell .sel.on { opacity: 1; }
+.agent-shell .sel .sweep { position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--agent) 20%, transparent) 55%, transparent); animation: agent-sweep 1.7s var(--ease) infinite; display: none; }
+.agent-shell .sel[data-kind="read"] .sweep { display: block; }
+@keyframes agent-sweep { from { transform: translateX(-100%); } to { transform: translateX(240%); } }
+.agent-shell .sel .handle { position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; background: var(--agent); border: 1.5px solid var(--surface); }
+.agent-shell .sel[data-kind="write"] { border-color: var(--write); background: color-mix(in oklab, var(--write) 8%, transparent); }
+.agent-shell .sel[data-kind="write"] .handle { background: var(--write); }
+.agent-shell .sel[data-kind="error"] { border-style: dashed; border-color: var(--err); background: repeating-linear-gradient(-45deg, color-mix(in oklab, var(--err) 13%, transparent) 0 5px, transparent 5px 11px); }
+.agent-shell .sel[data-kind="error"] .handle, .agent-shell .sel[data-kind="done"] .handle { display: none; }
+.agent-shell .sel[data-kind="done"] { border-color: var(--ok); background: color-mix(in oklab, var(--ok) 6%, transparent); }
+
+.agent-shell .trail { position: absolute; z-index: 0; pointer-events: none; border: 1px dashed color-mix(in oklab, var(--agent) 55%, transparent); border-radius: 2px; animation: agent-trail 1.6s ease-out forwards; }
+@keyframes agent-trail { to { opacity: 0; } }
+
+
+.agent-shell .flag { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px 6px 6px 1px; background: var(--agent); color: var(--agent-ink); font-size: 11.5px; font-weight: 600; white-space: nowrap; opacity: 0; box-shadow: 0 3px 10px color-mix(in oklab, var(--agent) 30%, transparent); transition: left .6s var(--ease), top .6s var(--ease), background-color .3s, color .3s, opacity .3s; }
+.agent-shell .flag.on { opacity: 1; }
+.agent-shell .flag.below { border-radius: 1px 6px 6px 6px; }
+.agent-shell .flag .i { width: 13px; height: 13px; }
+.agent-shell .flag-what { font-family: var(--font-data); font-weight: 500; font-size: 11px; opacity: .9; }
+.agent-shell .flag[data-kind="write"] { background: var(--write); color: var(--write-ink); box-shadow: 0 3px 10px color-mix(in oklab, var(--write) 35%, transparent); }
+.agent-shell .flag[data-kind="error"] { background: var(--err); color: #fff; }
+.agent-shell .flag[data-kind="done"] { background: var(--ok); color: #fff; }
+
+.agent-shell .scan-flash { position: absolute; z-index: 1; pointer-events: none; border-radius: 2px; animation: agent-scan 1.2s var(--ease) both; }
+@keyframes agent-scan { 0% { box-shadow: inset 0 0 0 99px transparent; } 22% { box-shadow: inset 0 0 0 99px color-mix(in oklab, var(--agent) 17%, transparent); } 100% { box-shadow: inset 0 0 0 99px transparent; } }
+.agent-shell .write-flash { position: absolute; z-index: 1; pointer-events: none; border-radius: 2px; animation: agent-written 1.4s var(--ease) both; }
+@keyframes agent-written { 0% { box-shadow: inset 0 0 0 99px color-mix(in oklab, var(--write) 50%, transparent); } 100% { box-shadow: inset 0 0 0 99px transparent; } }
+
+/* ── Thought bubble ──────────────────────────────────────── */
+.agent-shell .bubble { position: absolute; z-index: 12; left: var(--bx, 80px); top: var(--by, 80px); width: 340px; max-width: calc(100% - 32px); background: var(--raised); border: 1px solid var(--raised-line); border-radius: 14px; box-shadow: var(--shadow-float); padding: 11px 13px 12px; opacity: 0; transform: translateY(8px) scale(.98); transform-origin: top left; pointer-events: none; transition: left .65s var(--ease), top .65s var(--ease), opacity .3s, transform .45s var(--ease), border-color .3s; }
+.agent-shell .bubble.on { opacity: 1; transform: none; pointer-events: auto; }
+.agent-shell .bb-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.agent-shell .orb { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in oklab, var(--agent) 14%, transparent); color: var(--agent); flex: none; }
+.agent-shell .orb .i { width: 12px; height: 12px; }
+.agent-shell .bubble[data-mode="thinking"] .orb .i { animation: agent-bob 1.4s ease-in-out infinite; }
+@keyframes agent-bob { 50% { transform: translate(1px, -1.5px) rotate(-8deg); } }
+.agent-shell .bubble[data-mode="error"] .orb { background: var(--err-soft); color: var(--err); }
+.agent-shell .bubble[data-mode="answer"] .orb { background: color-mix(in oklab, var(--ok) 15%, transparent); color: var(--ok); }
+.agent-shell .bubble[data-mode="build"] .orb { background: var(--agent); color: var(--agent-ink); }
+.agent-shell .bb-time { margin-left: auto; font-family: var(--font-data); font-weight: 400; font-size: 11px; color: var(--ink-3); }
+.agent-shell .bb-close { flex: none; width: 24px; height: 24px; margin: -4px -6px -4px auto; border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); transition: background-color .15s, color .15s; }
+.agent-shell .bb-time + .bb-close { margin-left: 0; }
+.agent-shell .bb-close:hover { background: var(--surface-2); color: var(--ink); }
+.agent-shell .bb-close .i { width: 14px; height: 14px; }
+.agent-shell .bb-body { max-height: 6.4em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.7em); mask-image: linear-gradient(to bottom, transparent 0, #000 1.7em); font-size: 13.5px; line-height: 1.5; }
+.agent-shell .bb-body p { transition: color .6s; white-space: pre-line; margin: 0; }
+.agent-shell .bb-body p:not(:last-child) { color: var(--ink-3); }
+.agent-shell .bb-body .bb-line { font-size: inherit; line-height: inherit; color: var(--ink); }
+.agent-shell .bb-body .bb-line:not(:last-child) { color: var(--ink-3); }
+.agent-shell .bb-body .bb-line p { white-space: normal; color: inherit; }
+/* A finished answer can be long: cap it and scroll from the top (flex-end would hide the start of an overflowing answer). */
+.agent-shell .bubble[data-mode="answer"] .bb-body, .agent-shell .bubble[data-mode="error"] .bb-body { max-height: min(420px, 55vh); overflow-y: auto; overscroll-behavior: contain; justify-content: flex-start; margin-right: -8px; padding-right: 8px; -webkit-mask-image: none; mask-image: none; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* Rendered markdown for LLM answers (bb-body's "answer" mode, and the
+   ledger's Answer section) — plain text otherwise showed literal `##`/`**`/`-`. */
+.agent-shell .md { min-width: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+.agent-shell .md p, .agent-shell .md li { overflow-wrap: break-word; }
+.agent-shell .md > *:first-child { margin-top: 0; }
+.agent-shell .md > *:last-child { margin-bottom: 0; }
+.agent-shell .md p { margin: 0 0 8px; }
+.agent-shell .md h1, .agent-shell .md h2, .agent-shell .md h3 { font-weight: 700; letter-spacing: -.01em; line-height: 1.3; margin: 14px 0 6px; }
+.agent-shell .md h1 { font-size: 15.5px; }
+.agent-shell .md h2 { font-size: 14.5px; }
+.agent-shell .md h3 { font-size: 13.5px; }
+.agent-shell .md ul, .agent-shell .md ol { margin: 0 0 8px; padding-left: 20px; }
+.agent-shell .md ul { list-style: disc; }
+.agent-shell .md ol { list-style: decimal; }
+.agent-shell .md li { margin: 2px 0; }
+.agent-shell .md li > p { margin: 0; }
+.agent-shell .md strong { font-weight: 600; }
+.agent-shell .md code { font-family: var(--font-data); font-size: 12px; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; }
+.agent-shell .md pre { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 8px; }
+.agent-shell .md pre code { background: none; padding: 0; }
+.agent-shell .md blockquote { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--line); color: var(--ink-2); }
+.agent-shell .md a { color: var(--agent); text-decoration: underline; }
+.agent-shell .md hr { border: none; border-top: 1px solid var(--line); margin: 10px 0; }
+.agent-shell .md-table { max-width: 100%; overflow-x: auto; margin: 0 0 8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.agent-shell .md-table:focus-visible { outline-offset: 0; }
+.agent-shell .md table { border-collapse: collapse; width: max-content; min-width: 100%; margin: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.agent-shell .md th, .agent-shell .md td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; max-width: 240px; }
+.agent-shell .md th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+.agent-shell .bb-now { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 7px; font-family: var(--font-data); font-size: 11.5px; color: var(--ink-2); min-height: 18px; }
+.agent-shell .bb-now .spin { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--agent) 25%, transparent); border-top-color: var(--agent); animation: agent-spin .8s linear infinite; flex: none; }
+.agent-shell .bb-now .okk { color: var(--ok); width: 12px; height: 12px; }
+.agent-shell .bb-actions { display: flex; gap: 6px; margin-top: 11px; flex-wrap: wrap; }
+.agent-shell .bubble[data-mode="error"] { border-color: color-mix(in oklab, var(--err) 45%, var(--line)); }
+.agent-shell .bubble[data-mode="error"] .bb-title { color: var(--err); }
+@keyframes agent-blink { 50% { opacity: 0; } }
+@keyframes agent-spin { to { transform: rotate(360deg); } }
+
+@keyframes agent-drop { from { transform: translate(-50%, -12px); opacity: 0; } }
+
+/* ── Destructive-tool confirmation ───────────────────────── */
+.agent-shell .confirm-card { position: absolute; z-index: 14; left: 50%; bottom: 82px; transform: translateX(-50%); width: min(360px, calc(100% - 32px)); background: var(--raised); border: 1px solid color-mix(in oklab, var(--write) 55%, var(--line)); border-radius: 14px; box-shadow: var(--shadow-float); padding: 12px 13px; animation: agent-drop .3s var(--ease); }
+.agent-shell .confirm-h { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--write); margin-bottom: 6px; }
+.agent-shell .confirm-body { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.agent-shell .confirm-args { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 12px; }
+.agent-shell .confirm-args div { display: flex; gap: 5px; }
+.agent-shell .confirm-args dt { color: var(--ink-3); }
+.agent-shell .confirm-args dd { margin: 0; font-family: var(--font-data); font-size: 11.5px; color: var(--ink); }
+.agent-shell .confirm-note { margin: 0 0 10px; font-size: 12px; color: var(--ink-3); }
+.agent-shell .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.agent-shell .confirm-card.in-panel { position: static; transform: none; width: auto; margin: 10px 16px 4px; box-shadow: var(--shadow-1); animation: agent-confirm-in .25s var(--ease); }
+@keyframes agent-confirm-in { from { transform: translateY(6px); opacity: 0; } }
+
+/* ── Command bar ─────────────────────────────────────────── */
+/* The idle launcher: a round button that stands in for the command bar
+   until clicked, so the sheet isn't fronted by an input field at rest. */
+.agent-shell .cmd-launcher { position: absolute; z-index: 13; left: 50%; bottom: 18px; transform: translateX(-50%); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--agent); color: var(--agent-ink); box-shadow: var(--shadow-2); animation: cmd-launcher-in .35s var(--ease) both; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.agent-shell .cmd-launcher:hover { transform: translateX(-50%) scale(1.06); box-shadow: var(--shadow-2), 0 0 0 6px color-mix(in oklab, var(--agent) 14%, transparent); }
+.agent-shell .cmd-launcher .i { width: 20px; height: 20px; }
+.agent-shell .cmd-launcher.attention { width: auto; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; display: flex; gap: 8px; background: var(--write); color: var(--write-ink); font-size: 13px; font-weight: 600; white-space: nowrap; animation: cmd-launcher-in .35s var(--ease) both, agent-attention 1.8s ease-in-out .4s infinite; }
+.agent-shell .cmd-launcher.attention .i { width: 16px; height: 16px; }
+.agent-shell .cmd-launcher.attention:hover { box-shadow: var(--shadow-2), 0 0 0 6px color-mix(in oklab, var(--write) 22%, transparent); }
+@keyframes agent-attention { 50% { box-shadow: var(--shadow-2), 0 0 0 7px color-mix(in oklab, var(--write) 20%, transparent); } }
+@keyframes cmd-launcher-in { from { opacity: 0; transform: translateX(-50%) scale(.7); } }
+
+/* A soft scrim behind the open drawer — click it to dismiss, same as Escape. */
+/* Below the bubble (12) so the answer stays scrollable; above the sheet so a click outside closes the overlay. */
+.agent-shell .cmd-backdrop { position: absolute; inset: 0; z-index: 11; background: color-mix(in oklab, var(--ink) 6%, transparent); animation: cmd-backdrop-in .3s var(--ease); }
+@keyframes cmd-backdrop-in { from { opacity: 0; } }
+
+.agent-shell .command { position: absolute; z-index: 13; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(640px, calc(100% - 32px)); display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 11px; background: var(--raised); border: 1px solid var(--raised-line); border-radius: 15px; box-shadow: var(--shadow-float); }
+/* The drawer's entrance: rises and fades in from the launcher's position. */
+.agent-shell .command.open { animation: cmd-drawer-in .38s var(--ease) both; }
+@keyframes cmd-drawer-in { from { opacity: 0; transform: translate(-50%, 20px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.agent-shell .cmd-glyph { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in oklab, var(--agent) 12%, transparent); color: var(--agent); flex: none; }
+.agent-shell .command input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); outline: none; caret-color: var(--agent); height: 34px; }
+.agent-shell .command input::placeholder { color: var(--ink-3); }
+.agent-shell .cmd-send, .agent-shell .cmd-stop, .agent-shell .cmd-close { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.agent-shell .cmd-send { background: var(--agent); color: var(--agent-ink); }
+.agent-shell .cmd-stop { background: var(--surface-2); border: 1px solid var(--line); }
+.agent-shell .cmd-stop:hover { color: var(--err); }
+.agent-shell .cmd-close { color: var(--ink-3); }
+.agent-shell .cmd-close:hover { color: var(--ink); background: var(--surface-2); }
+.agent-shell .suggest { position: absolute; z-index: 13; bottom: 78px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: min(680px, calc(100% - 32px)); animation: cmd-drawer-in .38s var(--ease) both; }
+.agent-shell .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--raised-line); background: var(--raised); font-size: 12.5px; color: var(--ink-2); box-shadow: var(--shadow-1); transition: transform .3s var(--ease), color .2s; display: inline-flex; gap: 7px; align-items: center; }
+.agent-shell .chip:hover { color: var(--ink); transform: translateY(-1px); }
+.agent-shell .chip b { font-family: var(--font-data); font-size: 10px; font-weight: 600; color: var(--agent); }
+
+/* ── Run ledger ──────────────────────────────────────────── */
+.agent-shell .ledger { flex: none; width: var(--ledger-w, 392px); border-left: 1px solid var(--line); background: var(--surface); position: relative; overflow: hidden; transition: width .5s var(--ease), border-color .5s var(--ease); }
+/* Collapsed reserves no layout width at all, so the sheet gets the full
+   screen back — the glance rail below floats over its right edge instead
+   of sitting in a reserved column. */
+.agent-shell[data-ledger="collapsed"] .ledger { width: 0; border-left-color: transparent; overflow: visible; }
+.agent-shell .lg-full { position: absolute; inset: 0 auto 0 0; width: var(--ledger-w, 392px); display: flex; flex-direction: column; transition: opacity .25s; }
+.agent-shell[data-ledger="collapsed"] .lg-full { opacity: 0; pointer-events: none; }
+/* Wide grab area, thin visible line: easy to hit without looking like a fat bar. */
+.agent-shell .ledger-handle { position: absolute; z-index: 6; inset: 0 auto 0 0; width: 8px; cursor: col-resize; touch-action: none; }
+.agent-shell .ledger-handle::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: transparent; transition: background-color .15s; }
+.agent-shell .ledger-handle:hover::after, .agent-shell .ledger-handle:focus-visible::after, .agent-shell[data-resizing] .ledger-handle::after { background: var(--agent); }
+.agent-shell .ledger-handle:focus-visible { outline: none; }
+.agent-shell[data-resizing] { cursor: col-resize; user-select: none; }
+.agent-shell[data-resizing] .ledger { transition: none; }
+.agent-shell .rail { position: absolute; z-index: 13; inset: 0 auto 0 0; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 0; opacity: 0; pointer-events: none; border-left: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-1); transition: opacity .25s; }
+.agent-shell[data-ledger="collapsed"] .rail { opacity: 1; pointer-events: auto; }
+.agent-shell .rail-steps { display: flex; flex-direction: column; gap: 12px; align-items: center; padding-top: 6px; }
+.agent-shell .lg-head { position: relative; flex: none; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.agent-shell .lg-mark { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--agent); background: color-mix(in oklab, var(--agent) 12%, transparent); }
+.agent-shell .lg-mark .i { width: 17px; height: 17px; }
+.agent-shell .lg-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.agent-shell .lg-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.agent-shell .lg-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-shell .lg-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.agent-shell[data-run="running"] .lg-dot { background: var(--agent); animation: agent-blink 1s steps(2) infinite; }
+.agent-shell[data-run="done"] .lg-dot { background: var(--ok); }
+.agent-shell[data-run="failed"] .lg-dot { background: var(--err); }
+.agent-shell[data-run="stopped"] .lg-dot { background: var(--write); }
+.agent-shell[data-run="failed"] .lg-note { color: var(--err); }
+.agent-shell .btn.new-chat { height: 28px; padding: 0 10px 0 8px; gap: 5px; font-size: 12px; }
+.agent-shell .btn.new-chat .i { width: 14px; height: 14px; }
+.agent-shell .lg-state { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.agent-shell .lg-title { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+@keyframes agent-pulse { 50% { opacity: .45; } }
+.agent-shell .lg-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 4px 0 16px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.agent-shell .sec { padding: 12px 16px 4px; }
+.agent-shell .sec-h { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; margin-bottom: 8px; }
+.agent-shell .sec-h .i { width: 13px; height: 13px; transition: transform .3s var(--ease); }
+.agent-shell .sec-h .aside { margin-left: auto; font-weight: 500; font-size: 11.5px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+
+@keyframes agent-pop { from { transform: scale(.7); opacity: 0; } }
+
+
+.agent-shell .glyph { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line-strong); transition: all .3s; }
+.agent-shell .glyph .i { width: 11px; height: 11px; stroke-width: 3; }
+.agent-shell .glyph[data-state="running"] { border-color: color-mix(in oklab, var(--agent) 25%, transparent); border-top-color: var(--agent); animation: agent-spin .9s linear infinite; }
+.agent-shell .glyph[data-state="done"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.agent-shell .glyph[data-state="failed"] { background: var(--err); border-color: var(--err); color: #fff; }
+.agent-shell .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.agent-shell .tasks:empty { display: none; }
+.agent-shell .task { position: relative; }
+/* Timeline: a line from each node down to the next one, running past any expanded detail. */
+.agent-shell .task::before { content: ""; position: absolute; left: 18.5px; top: 30px; bottom: -6px; width: 1px; background: var(--line-strong); transform-origin: top; animation: agent-line-grow .45s var(--ease) both; }
+@keyframes agent-line-grow { from { transform: scaleY(0); } }
+.agent-shell .task:last-child::before { display: none; }
+/* Where the editor takes over from the analyst in a two-agent run. */
+.agent-shell .task-agent { list-style: none; margin: 8px 0 2px; padding-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.agent-shell .task-agent:first-child { margin-top: 0; }
+.agent-shell .task[data-state="done"]::before { background: color-mix(in oklab, var(--ok) 35%, var(--line-strong)); }
+@keyframes agent-rise { from { opacity: 0; transform: translateY(4px); } }
+.agent-shell .task-h { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 13px; align-items: start; gap: 9px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; }
+.agent-shell .task-h:hover { background: var(--surface-2); }
+.agent-shell .task-node { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); transition: border-color .25s, background-color .25s; }
+.agent-shell .task-node .i { width: 12px; height: 12px; color: var(--agent); }
+.agent-shell .task[data-state="running"] .task-node { border-color: var(--agent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--agent) 18%, transparent); animation: agent-node-pulse 1.4s ease-in-out infinite; }
+.agent-shell .task[data-state="done"] .task-node { border-color: color-mix(in oklab, var(--ok) 55%, var(--line)); background: color-mix(in oklab, var(--ok) 10%, var(--surface)); }
+.agent-shell .task[data-state="done"] .task-node .i { color: var(--ok); }
+.agent-shell .task[data-state="failed"] .task-node { border-color: var(--err); background: var(--err-soft); }
+.agent-shell .task[data-state="failed"] .task-node .i { color: var(--err); }
+@keyframes agent-node-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--agent) 8%, transparent); } }
+.agent-shell .task[data-kind="write"] .task-node .i { color: var(--write); }
+/* Rows can be two lines (label + outcome); everything lines up with the first line, centred on the node (17px down), so the timeline meets each node the same way. */
+.agent-shell .task-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding-top: 2px; }
+.agent-shell .task-line { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.agent-shell .task-line .arg { min-width: 0; }
+.agent-shell .task-sub { min-width: 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-shell .task-repeat { flex: none; padding: 0 6px; border-radius: 999px; font-family: var(--font-data); font-size: 10.5px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); }
+.agent-shell .tool { font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-shell .tool i { font-style: normal; color: var(--ink-3); }
+.agent-shell .arg { font-family: var(--font-data); font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .dur { font-family: var(--font-data); font-size: 11px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 5px; height: 22px; }
+.agent-shell .task[data-state="running"] .task-h { background: color-mix(in oklab, var(--agent) 7%, transparent); }
+.agent-shell .task[data-state="running"] .dur::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--agent) 25%, transparent); border-top-color: var(--agent); animation: agent-spin .8s linear infinite; }
+/* A failure is marked by its red node and the reason underneath, not a red-filled row. */
+.agent-shell .task[data-state="failed"] .task-sub { color: var(--err); }
+.agent-shell .task-d { min-width: 0; margin: 2px 8px 10px 39px; display: flex; flex-direction: column; gap: 8px; animation: agent-rise .3s var(--ease); }
+.agent-shell .task-h .chev { width: 13px; height: 13px; margin-top: 4.5px; color: var(--ink-3); transform: rotate(-90deg); transition: transform .2s var(--ease); }
+.agent-shell .task.open .task-h .chev { transform: none; }
+.agent-shell .tv-args { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12px; }
+.agent-shell .tv-args div { display: flex; gap: 5px; min-width: 0; }
+.agent-shell .tv-args dt { color: var(--ink-3); }
+.agent-shell .tv-args dd { margin: 0; color: var(--ink); font-family: var(--font-data); font-size: 11.5px; overflow-wrap: anywhere; }
+.agent-shell .tv-sum { margin: 0; display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; line-height: 18px; font-weight: 500; color: var(--ink); }
+.agent-shell .tv-badge { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; }
+.agent-shell .tv-badge .i { width: 11px; height: 11px; stroke-width: 2.6; }
+.agent-shell .tv-sum.ok .tv-badge { background: color-mix(in oklab, var(--ok) 16%, transparent); color: var(--ok); }
+.agent-shell .tv-sum.err .tv-badge { background: var(--err-soft); color: var(--err); }
+.agent-shell .tv-sum.muted { color: var(--ink-3); font-weight: 400; }
+.agent-shell .tv-sum.err { color: var(--err); font-weight: 400; }
+.agent-shell .tv-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.agent-shell .tv-table table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.agent-shell .tv-table th, .agent-shell .tv-table td { padding: 5px 9px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.agent-shell .tv-table th { background: var(--surface-2); color: var(--ink-2); font-weight: 600; }
+.agent-shell .tv-table tr:last-child td { border-bottom: 0; }
+.agent-shell .tv-table td { color: var(--ink); }
+.agent-shell .tv-more { margin: -2px 0 0; font-size: 11.5px; color: var(--ink-3); }
+.agent-shell .tv-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.agent-shell .tv-chips li { padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); font-size: 11.5px; color: var(--ink-2); }
+.agent-shell .tv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.agent-shell .tv-list li { display: flex; gap: 10px; min-width: 0; }
+.agent-shell .tv-list b { flex: none; font-family: var(--font-data); font-size: 11.5px; font-weight: 500; color: var(--ink); }
+.agent-shell .tv-list span { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+.agent-shell .lg-empty { padding: 24px 16px 8px; display: flex; flex-direction: column; gap: 28px; }
+.agent-shell .lg-intro { display: flex; flex-direction: column; gap: 6px; }
+.agent-shell .lg-empty h3 { font-size: 16px; font-weight: 600; letter-spacing: -.012em; line-height: 1.3; margin: 0; text-wrap: balance; }
+.agent-shell .lg-empty p { color: var(--ink-2); font-size: 13px; line-height: 1.55; margin: 0; text-wrap: pretty; }
+.agent-shell .lg-compose { flex: none; display: flex; flex-direction: column; gap: 8px; margin: 12px 16px 16px; }
+/* Same full-bleed divider as .ctx-bar, so the line doesn't appear/vanish as ranges are attached. */
+.agent-shell .lg-hint { margin: 0 -16px; padding: 10px 18px 0; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-3); }
+.agent-shell .ctx-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.agent-shell .ctx-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 26px; padding: 0 3px 0 9px; border-radius: 7px; border: 1px solid color-mix(in oklab, var(--agent) 30%, var(--line)); background: color-mix(in oklab, var(--agent) 8%, var(--surface)); font-size: 12px; color: var(--ink); animation: agent-rise .3s var(--ease) both; }
+.agent-shell .ctx-pill:not(:has(button)) { padding-right: 9px; }
+.agent-shell .ctx-pill::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--agent); }
+.agent-shell .ctx-sheet { color: var(--ink-3); min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .ctx-range { flex: none; font-family: var(--font-data); font-size: 11.5px; font-weight: 500; }
+.agent-shell .ctx-pill button { flex: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: var(--ink-3); transition: background-color .15s, color .15s; }
+.agent-shell .ctx-pill button:hover { background: color-mix(in oklab, var(--agent) 16%, transparent); color: var(--ink); }
+.agent-shell .ctx-pill button .i { width: 12px; height: 12px; stroke-width: 2.2; }
+/* The user's question reads as a sent chat message: right-aligned, sized to
+   its text (up to 85% of the panel), copy action tucked underneath. */
+/* Question and answer bubbles carry their copy button beside them, not underneath, so hover-only controls cost no vertical space. */
+.agent-shell .q { padding: 12px 16px 0; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 2px; }
+.agent-shell .q .q-msg { flex: 0 1 auto; min-width: 0; }
+.agent-shell .turn + .turn { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
+.agent-shell .turn.past .answer { padding-bottom: 8px; }
+.agent-shell .sec.answer { padding: 8px 16px 0; display: flex; align-items: flex-end; gap: 2px; }
+.agent-shell .sec.answer .answer-card { flex: 0 1 auto; min-width: 0; }
+.agent-shell .turn-note { margin: 8px 16px 10px; font-size: 12.5px; color: var(--ink-3); }
+.agent-shell .q-foot { flex: none; display: flex; opacity: 0; transition: opacity .15s; }
+.agent-shell .a-foot { flex: none; display: flex; opacity: 0; transition: opacity .15s; }
+.agent-shell .q:hover .q-foot, .agent-shell .q-foot:focus-within,
+.agent-shell .answer:hover .a-foot, .agent-shell .a-foot:focus-within { opacity: 1; }
+@media (hover: none) { .agent-shell .q-foot, .agent-shell .a-foot { opacity: 1; } }
+.agent-shell .q-copy { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-3); transition: background-color .15s, color .15s; }
+.agent-shell .q-copy:hover { background: var(--surface); color: var(--ink); }
+.agent-shell .q-copy .i { width: 14px; height: 14px; }
+.agent-shell .ctx-bar { display: flex; flex-direction: column; gap: 6px; margin: 0 -16px; padding: 10px 16px 0; border-top: 1px solid var(--line); }
+.agent-shell .ctx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 2px; font-size: 11.5px; color: var(--ink-3); }
+.agent-shell .ctx-head .ctx-clear { margin-right: -6px; }
+/* Many attached ranges scroll inside a ~3.5-row window (the half row hints
+   there's more) rather than pushing the ask input up the sidebar. */
+.agent-shell .ctx-bar .ctx-pills { min-width: 0; max-height: 116px; overflow-y: auto; overscroll-behavior: contain; padding: 1px 6px 1px 1px; margin: -1px 0 -1px -1px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.agent-shell .ctx-clear { flex: none; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); transition: background-color .15s, color .15s; }
+.agent-shell .ctx-bar .ctx-pills[data-fade-top="true"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px); mask-image: linear-gradient(to bottom, transparent, #000 18px); }
+.agent-shell .ctx-bar .ctx-pills[data-fade-bottom="true"] { -webkit-mask-image: linear-gradient(to top, transparent, #000 18px); mask-image: linear-gradient(to top, transparent, #000 18px); }
+.agent-shell .ctx-bar .ctx-pills[data-fade-top="true"][data-fade-bottom="true"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+.agent-shell .ctx-clear:hover { background: var(--surface-2); color: var(--ink); }
+.agent-shell .tv-text { min-width: 0; overflow-wrap: anywhere; }
+.agent-shell .q-msg { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: fit-content; max-width: 85%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; border: 1px solid color-mix(in oklab, var(--agent) 22%, var(--line)); background: color-mix(in oklab, var(--agent) 9%, var(--surface-2)); }
+.agent-shell .q-msg .ctx-pills { justify-content: flex-end; }
+/* Time and send status sit inside the bubble, bottom-right, as in a chat app. */
+.agent-shell .msg-meta { display: inline-flex; align-items: center; gap: 4px; margin: -2px -4px -3px 0; font-size: 10.5px; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agent-shell .msg-meta .i { width: 12px; height: 12px; }
+.agent-shell .q-msg[data-send="sending"] .msg-meta .i { animation: agent-blink 1s steps(2) infinite; }
+.agent-shell .q-msg[data-send="sent"] .msg-meta .i { color: var(--ok); }
+.agent-shell .q-msg[data-send="failed"] { border-color: color-mix(in oklab, var(--err) 45%, var(--line)); }
+.agent-shell .q-msg[data-send="failed"] .msg-meta { color: var(--err); }
+.agent-shell .answer-meta { display: flex; justify-content: flex-end; margin: 8px -4px -4px 0; }
+.agent-shell .send-failed { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: 6px 16px 0; font-size: 12px; color: var(--err); }
+.agent-shell .send-failed span { margin-right: auto; }
+.agent-shell .send-failed .btn { height: 26px; font-size: 12px; }
+.agent-shell .q-msg p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-shell .lg-ask { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); transition: border-color .2s, box-shadow .2s, background-color .2s; }
+.agent-shell .lg-ask:focus-within { border-color: var(--agent); background: var(--surface); box-shadow: 0 0 0 1px var(--agent), 0 0 0 4px color-mix(in oklab, var(--agent) 22%, transparent); }
+.agent-shell .lg-ask input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--ink); outline: none; caret-color: var(--agent); height: 32px; }
+.agent-shell .lg-ask input::placeholder { color: var(--ink-3); }
+.agent-shell .lg-ask button { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--agent); color: var(--agent-ink); transition: opacity .2s, transform .2s var(--ease); }
+.agent-shell .lg-ask button:not(:disabled):hover { transform: translateY(-1px); }
+.agent-shell .lg-ask :focus-visible { outline: none; }
+.agent-shell .lg-ask button:disabled { opacity: .35; cursor: default; }
+.agent-shell .try .sec-h { margin-bottom: 10px; }
+.agent-shell .try ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.agent-shell .try button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; line-height: 1.45; color: var(--ink); text-align: left; transition: background-color .2s, border-color .2s; }
+.agent-shell .try button:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.agent-shell .try button:hover .i { color: var(--agent); transform: translateX(2px); }
+.agent-shell .try button .i { width: 15px; height: 15px; color: var(--ink-3); transition: color .2s, transform .25s var(--ease); }
+.agent-shell .answer p { font-size: 13.5px; line-height: 1.55; white-space: pre-line; margin: 0; }
+/* The agent's reply mirrors the user's question bubble: left-aligned, sized
+   to its content (up to 92%), tight bottom-left corner, neutral surface so
+   the two speakers read apart. Tables get the full width they need. */
+.agent-shell .answer-card { width: fit-content; max-width: 92%; padding: 11px 14px; border-radius: 14px 14px 14px 4px; border: 1px solid var(--line); background: var(--surface-2); box-shadow: var(--shadow-1); }
+.agent-shell .answer-card:has(.md-table, .tv-table) { width: auto; max-width: 100%; }
+.agent-shell .sec.answer .answer-card:has(.md-table, .tv-table) { flex: 1 1 auto; }
+.agent-shell .answer-card .md-table { background: var(--surface); }
+.agent-shell .answer-label { margin-bottom: 4px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.agent-shell .lg-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; font-size: 12.5px; color: var(--ink-2); }
+.agent-shell .lg-foot b { font-family: var(--font-data); font-weight: 600; color: var(--ink); }
+.agent-shell .lg-foot .btn { margin-left: auto; }
+
+@container agent-shell (max-width: 640px) {
+  .agent-shell .body { flex-direction: column; }
+  .agent-shell .ledger { width: auto; height: 46%; border-left: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgb(0 0 0 / .08); margin-top: -14px; z-index: 10; background: var(--surface); }
+  .agent-shell .lg-full { width: 100%; opacity: 1; pointer-events: auto; }
+  .agent-shell .ledger-handle { display: none; }
+  /* Collapsed drops the panel to nothing, same as the desktop rail column,
+     so the sheet still gets the full screen back on narrow layouts. */
+  .agent-shell[data-ledger="collapsed"] .ledger { height: 0; margin-top: 0; border-top-color: transparent; box-shadow: none; }
+  .agent-shell[data-ledger="collapsed"] .lg-full { opacity: 0; pointer-events: none; }
+  .agent-shell .rail { display: none; }
+  .agent-shell .lg-head { min-height: 56px; padding: 8px 14px; gap: 10px; }
+  .agent-shell .sec { padding: 8px 14px 4px; }
+  .agent-shell .bubble { right: 10px; width: auto; max-width: none; transform-origin: top center; }
+  .agent-shell .bb-body { max-height: 4.6em; }
+  .agent-shell .bubble[data-mode="answer"] .bb-body, .agent-shell .bubble[data-mode="error"] .bb-body { max-height: 40vh; }
+  .agent-shell .cmd-launcher { bottom: 26px; }
+  .agent-shell .command { bottom: 26px; width: calc(100% - 20px); }
+  .agent-shell .suggest { bottom: 84px; width: calc(100% - 20px); justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .agent-shell .chip { white-space: nowrap; }
+  .agent-shell .lg-empty { padding: 14px; }
+  .agent-shell .lg-empty .try { display: none; }
+  .agent-shell .lg-empty h3 { font-size: 15px; }
+  .agent-shell .lg-compose { margin: 8px 14px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-shell *, .agent-shell *::before, .agent-shell *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+
+/* ── Motion while the assistant works (all quiet under prefers-reduced-motion) ── */
+.agent-shell .lg-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; pointer-events: none; }
+.agent-shell .lg-progress::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--agent), transparent); animation: agent-progress 1.5s var(--ease) infinite; }
+@keyframes agent-progress { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.agent-shell .turn-body { overflow: hidden; }
+.agent-shell .task-d-wrap { overflow: hidden; }
+.agent-shell .task-sub { display: block; }
+.agent-shell .task[data-state="running"] .tool { background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 35%, var(--ink-3) 50%, var(--ink) 65%, var(--ink) 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: agent-shimmer 1.6s linear infinite; }
+@keyframes agent-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+
+
+/* ── The steps timeline: one heading row that folds reasoning and tool calls together ── */
+.agent-shell .steps-head { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); margin: 6px 8px 0; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2); text-align: left; transition: background-color .15s, color .15s; }
+.agent-shell .steps-head:hover { background: var(--surface-2); color: var(--ink); }
+.agent-shell .steps-head .i { flex: none; width: 14px; height: 14px; color: var(--ink-3); transform: rotate(-90deg); transition: transform .2s var(--ease); }
+.agent-shell .steps-head[aria-expanded="true"] .i { transform: none; }
+.agent-shell .steps-title { font-weight: 600; color: var(--ink); }
+.agent-shell .steps-count { margin-left: auto; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agent-shell .steps-body { padding-top: 4px; }
+.agent-shell .task.thought { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; padding: 6px 8px; }
+.agent-shell .thought-node { justify-self: center; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--surface); border: 1.5px solid color-mix(in oklab, var(--agent) 55%, var(--line-strong)); position: relative; z-index: 1; }
+.agent-shell .task.thought::before { top: 22px; }
+.agent-shell .thought-text { min-width: 0; }
+.agent-shell .thought-text .md { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.agent-shell .thought-text .md strong { color: var(--ink); }
+
+/* The live activity line: sits where the answer will appear, shimmering until the answer replaces it. */
+.agent-shell .activity-row { display: flex; align-items: center; gap: 9px; margin: 8px 16px 0; padding: 4px 2px; min-width: 0; }
+.agent-shell .activity-mark { flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: var(--agent); background: color-mix(in oklab, var(--agent) 12%, transparent); animation: agent-activity 1.6s ease-in-out infinite; }
+.agent-shell .activity-mark .i { width: 13px; height: 13px; }
+@keyframes agent-activity { 50% { transform: scale(1.12) rotate(-8deg); box-shadow: 0 0 0 4px color-mix(in oklab, var(--agent) 12%, transparent); } }
+.agent-shell .activity-text { min-width: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(90deg, var(--ink-2) 0%, var(--ink-2) 35%, var(--ink) 50%, var(--ink-2) 65%, var(--ink-2) 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: agent-shimmer 1.8s linear infinite; }
+
+/* Stepping through the separate areas a change touches; each step scrolls the sheet to that area. */
+.agent-shell .confirm-nav { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in oklab, var(--write) 5%, transparent); }
+.agent-shell .confirm-nav .nav-btn { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color .15s, color .15s; }
+.agent-shell .confirm-nav .nav-btn:hover { background: color-mix(in oklab, var(--write) 14%, transparent); color: var(--ink); }
+.agent-shell .confirm-nav .nav-btn:focus-visible { outline: 2px solid var(--write); outline-offset: 1px; }
+.agent-shell .confirm-nav .nav-btn .i { width: 14px; height: 14px; }
+.agent-shell .confirm-nav .nav-btn.prev .i { transform: rotate(180deg); }
+.agent-shell .confirm-nav .nav-where { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 8px; font-size: 12.5px; }
+.agent-shell .confirm-nav .nav-count { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+/* Approving a split change one area at a time: approved areas turn green and drop out of the count. */
+.agent-shell .sel[data-approved="true"] { border-color: var(--ok); background: color-mix(in oklab, var(--ok) 7%, transparent); }
+.agent-shell .confirm-approved { margin: -2px 0 8px; font-size: 11.5px; color: var(--ok); }
+.agent-shell .confirm-actions .btn.decline { margin-right: auto; }
+
+/* ── Confirmation: one row per element ───────────────────── */
+.agent-shell .confirm-items { list-style: none; margin: 0 0 8px; padding: 0; max-height: 168px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.agent-shell .confirm-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; transition: border-color .15s, background-color .15s; }
+.agent-shell .confirm-item:hover { border-color: color-mix(in oklab, var(--write) 55%, var(--line)); background: color-mix(in oklab, var(--write) 6%, transparent); }
+.agent-shell .confirm-item[data-approved="true"] { opacity: .6; }
+.agent-shell .ci-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.agent-shell .ci-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .ci-change { font-family: var(--font-data); font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .ci-allow { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 500; }
+.agent-shell .ci-allow:hover { background: var(--surface-2); }
+.agent-shell .confirm-approved { margin: 0 0 8px; font-size: 12px; color: var(--ok); }
