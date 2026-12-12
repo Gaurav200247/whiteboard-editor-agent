@@ -7,6 +7,7 @@ import {
   attachExistingBindings,
   buildDiagramSkeleton,
   chooseOrigin,
+  FRAME_PADDING,
   type DiagramEdge,
   type DiagramNode,
 } from "./diagram-skeleton";
@@ -28,7 +29,7 @@ export const createDiagramTool: ToolHandler = async (raw) => {
 
   const live = api.getSceneElements();
   const layout = await layoutGraph(args.nodes, args.edges, args.direction ?? "right");
-  const origin = chooseOrigin(live, layout.size, args.near);
+  const origin = chooseOrigin(live, layout.size, args.near, args.frame ? FRAME_PADDING : undefined);
   const { skeleton, existingBindings, shapeIds } = buildDiagramSkeleton({
     layout,
     nodes: args.nodes,

@@ -124,7 +124,7 @@ export const GET_SELECTION = tool(
 
 export const CREATE_DIAGRAM = tool(
   'create_diagram',
-  `Draw a new diagram. Describe nodes and edges only: positions are worked out for you. Up to ${MAX_NODES} nodes and ${MAX_EDGES} edges per call; send the whole diagram in one call. An edge can also point at an existing element by its id.`,
+  `Draw a new diagram. Describe nodes and edges only: positions are worked out for you. Up to ${MAX_NODES} nodes and ${MAX_EDGES} edges per call; send the whole diagram in one call. Keep it readable: about one to one-and-a-half edges per node, main flow first. An edge can also point at an existing element by its id.`,
   {
     nodes: {
       type: 'array',

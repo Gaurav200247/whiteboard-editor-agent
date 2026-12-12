@@ -16,6 +16,8 @@ export interface LayoutEdge {
 export interface Layout {
   positions: Record<string, Bounds>;
   size: { w: number; h: number };
+  /** Routed paths for edges between nodes, by the edge index given to layoutGraph; relative to the layout origin. */
+  routes: Record<number, Point[]>;
 }
 
 const MIN_WIDTH = 140;
@@ -31,6 +33,13 @@ export function nodeSize(node: Pick<LayoutNode, "label" | "shape">): { w: number
   return node.shape === "diamond" ? { w: Math.round(w * 1.25), h: 100 } : { w, h: HEIGHT };
 }
 
+// Beyond this many nodes a long chain wraps into rows aiming for a screen-like shape, rather than one endless strip.
+const WRAP_FROM_NODES = 7;
+const WRAP_OPTIONS = {
+  "elk.layered.wrapping.strategy": "MULTI_EDGE",
+  "elk.aspectRatio": "1.6",
+};
+
 const elk = new ELK();
 
 /**
@@ -38,10 +47,11 @@ const elk = new ELK();
  * bottom. Edges to anything outside `nodes`, such as an existing board element,
  * take no part in the layout.
  */
-export async function layoutGraph(
+export async function runLayout(
   nodes: LayoutNode[],
   edges: LayoutEdge[],
   direction: "right" | "down",
+  wrap: boolean,
 ): Promise<Layout> {
   const ids = new Set(nodes.map((n) => n.id));
   const graph: ElkNode = {
@@ -50,13 +60,21 @@ export async function layoutGraph(
       "elk.algorithm": "layered",
       "elk.direction": direction === "right" ? "RIGHT" : "DOWN",
       "elk.edgeRouting": "ORTHOGONAL",
-      "elk.spacing.nodeNode": "60",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "80",
+      // Generous gaps keep routes clear of boxes and of each other in dense diagrams.
+      "elk.spacing.nodeNode": "70",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "120",
+      "elk.spacing.edgeNode": "32",
+      "elk.spacing.edgeEdge": "20",
+      "elk.layered.spacing.edgeNodeBetweenLayers": "32",
+      "elk.layered.spacing.edgeEdgeBetweenLayers": "20",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+      "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+      ...(wrap ? WRAP_OPTIONS : {}),
     },
     children: nodes.map((n) => ({ id: n.id, ...toElkSize(nodeSize(n)) })),
-    edges: edges
-      .filter((e) => ids.has(e.from) && ids.has(e.to))
-      .map((e, i) => ({ id: `e${i}`, sources: [e.from], targets: [e.to] })),
+    edges: edges.flatMap((e, i) =>
+      ids.has(e.from) && ids.has(e.to) ? [{ id: `e${i}`, sources: [e.from], targets: [e.to] }] : [],
+    ),
   };
   const result = await elk.layout(graph);
 
@@ -69,7 +87,16 @@ export async function layoutGraph(
       h: child.height ?? 0,
     };
   }
-  return { positions, size: { w: result.width ?? 0, h: result.height ?? 0 } };
+  const routes: Record<number, Point[]> = {};
+  for (const edge of result.edges ?? []) {
+    const section = edge.sections?.[0];
+    if (!section) continue;
+    routes[Number(edge.id.slice(1))] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map((p) => ({
+      x: p.x,
+      y: p.y,
+    }));
+  }
+  return { positions, size: { w: result.width ?? 0, h: result.height ?? 0 }, routes };
 }
 
 const toElkSize = (s: { w: number; h: number }) => ({ width: s.w, height: s.h });
@@ -133,4 +160,33 @@ export function arrowGeometry(route: Point[]): {
     width: Math.max(...xs) - Math.min(...xs),
     height: Math.max(...ys) - Math.min(...ys),
   };
+}
+
+// Wrapping suits a pipeline (a few edges cross each wrap). Wrapping a dense graph triples edge lengths, as every
+// link that crosses a wrap loops around the outside, so dense graphs stay unwrapped.
+const SPARSE_EDGES_PER_NODE = 1.3;
+const SCREEN_RATIO = 1.6;
+
+const distanceFromScreenShape = (size: { w: number; h: number }) =>
+  Math.abs(Math.log(size.w / Math.max(size.h, 1) / SCREEN_RATIO));
+
+/**
+ * Lays out a diagram. Small ones follow the requested direction. Bigger sparse
+ * ones wrap into rows; bigger dense ones are laid out both ways and the shape
+ * closer to a screen wins.
+ */
+export async function layoutGraph(
+  nodes: LayoutNode[],
+  edges: LayoutEdge[],
+  direction: "right" | "down",
+): Promise<Layout> {
+  if (nodes.length <= WRAP_FROM_NODES) return runLayout(nodes, edges, direction, false);
+  if (edges.length <= nodes.length * SPARSE_EDGES_PER_NODE) return runLayout(nodes, edges, direction, true);
+
+  const other = direction === "right" ? "down" : "right";
+  const [asked, alternative] = await Promise.all([
+    runLayout(nodes, edges, direction, false),
+    runLayout(nodes, edges, other, false),
+  ]);
+  return distanceFromScreenShape(alternative.size) < distanceFromScreenShape(asked.size) ? alternative : asked;
 }

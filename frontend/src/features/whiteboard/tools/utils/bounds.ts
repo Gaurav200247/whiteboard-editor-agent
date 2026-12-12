@@ -11,8 +11,8 @@ const GAP = 120;
 const CLEARANCE = 20;
 const STEP = 40;
 const MAX_STEPS = 100;
-// Containers and connectors span areas that other shapes legitimately sit inside or cross.
-const IGNORED_FOR_OVERLAP = new Set(["frame", "magicframe", "arrow", "line"]);
+// Connectors span areas that other shapes legitimately cross. Frames are NOT ignored: a new diagram must not land inside one.
+const IGNORED_FOR_OVERLAP = new Set(["arrow", "line"]);
 
 export function rectsOverlap(a: Bounds, b: Bounds, pad = 0): boolean {
   return (

@@ -33,6 +33,16 @@ describe("findEmptySpot", () => {
     expect(spot.y).toBe(0);
   });
 
+  it("does not land inside an existing frame, even beside an element that is in it", () => {
+    const board = [
+      el({ id: "frame", type: "frame", name: "Group", x: 0, y: 0, width: 900, height: 700 }),
+      el({ id: "box", type: "rectangle", x: 100, y: 100, width: 100, height: 60, frameId: "frame" }),
+    ];
+    const size = { w: 300, h: 200 };
+    const spot = findEmptySpot(board, size, { x: 100, y: 100, w: 100, h: 60 });
+    expect(rectsOverlap({ ...spot, ...size }, { x: 0, y: 0, w: 900, h: 700 })).toBe(false);
+  });
+
   it("never overlaps an existing element, even beside one in a crowded area", () => {
     const grid = Array.from({ length: 25 }, (_, i) =>
       el({ id: `g${i}`, type: "rectangle", x: (i % 5) * 220, y: Math.floor(i / 5) * 140, width: 200, height: 120 }),

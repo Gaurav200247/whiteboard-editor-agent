@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rectsOverlap } from "./bounds";
-import { connectRects, layoutGraph, nodeSize, routePoints } from "./elk-layout";
+import { connectRects, layoutGraph, nodeSize, routePoints, runLayout } from "./elk-layout";
 
 const node = (id: string, label = id, shape = "rectangle") => ({ id, label, shape });
 
@@ -37,6 +37,104 @@ describe("layoutGraph", () => {
   it("ignores edges that point outside the diagram, such as to an existing element", async () => {
     const out = await layoutGraph([node("a")], [{ from: "a", to: "el_12345678" }], "right");
     expect(out.positions.a).toBeDefined();
+  });
+
+  describe("edge routes", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    const nodes = ids.map((id) => node(id, `Service ${id.toUpperCase()}`));
+    const edges = [
+      ["a", "b"], ["a", "c"], ["b", "d"], ["c", "d"], ["d", "e"], ["d", "f"],
+      ["e", "g"], ["f", "g"], ["a", "g"], ["b", "g"], ["c", "h"], ["h", "g"],
+    ].map(([from, to]) => ({ from, to }));
+
+    const inside = (p: { x: number; y: number }, r: { x: number; y: number; w: number; h: number }, slack: number) =>
+      p.x > r.x - slack && p.x < r.x + r.w + slack && p.y > r.y - slack && p.y < r.y + r.h + slack;
+    const touches = (p: { x: number; y: number }, r: { x: number; y: number; w: number; h: number }) =>
+      p.x >= r.x - 1 && p.x <= r.x + r.w + 1 && p.y >= r.y - 1 && p.y <= r.y + r.h + 1;
+
+    it("gives every edge between nodes an orthogonal route that starts and ends on its two boxes", async () => {
+      const { positions, routes } = await layoutGraph(nodes, edges, "right");
+      edges.forEach((e, i) => {
+        const route = routes[i];
+        expect(route, `edge ${i}`).toBeDefined();
+        expect(touches(route[0], positions[e.from])).toBe(true);
+        expect(touches(route[route.length - 1], positions[e.to])).toBe(true);
+        for (let k = 1; k < route.length; k++) {
+          expect(route[k].x === route[k - 1].x || route[k].y === route[k - 1].y).toBe(true);
+        }
+      });
+    });
+
+    it("never runs a route through a box it is not joined to", async () => {
+      for (const direction of ["right", "down"] as const) {
+        const { positions, routes } = await layoutGraph(nodes, edges, direction);
+        edges.forEach((e, i) => {
+          for (const id of ids.filter((n) => n !== e.from && n !== e.to)) {
+            const r = positions[id];
+            const route = routes[i];
+            for (let k = 1; k < route.length; k++) {
+              // Sample along the segment: it must stay out of the other box's interior.
+              for (let t = 0; t <= 1; t += 0.05) {
+                const p = {
+                  x: route[k - 1].x + (route[k].x - route[k - 1].x) * t,
+                  y: route[k - 1].y + (route[k].y - route[k - 1].y) * t,
+                };
+                expect(inside(p, r, -2), `${direction} edge ${e.from}->${e.to} through ${id}`).toBe(false);
+              }
+            }
+          }
+        });
+      }
+    });
+
+    it("leaves out routes for edges that point outside the diagram", async () => {
+      const out = await layoutGraph([node("a"), node("b")], [{ from: "a", to: "el_12345678" }, { from: "a", to: "b" }], "right");
+      expect(out.routes[0]).toBeUndefined();
+      expect(out.routes[1]).toBeDefined();
+    });
+  });
+
+  it("wraps a long chain into rows instead of one endless strip", async () => {
+    const chain = Array.from({ length: 14 }, (_, i) => node(`n${i}`, `Step number ${i}`));
+    const links = chain.slice(1).map((n, i) => ({ from: chain[i].id, to: n.id }));
+    for (const direction of ["right", "down"] as const) {
+      const { size } = await layoutGraph(chain, links, direction);
+      const ratio = size.w / size.h;
+      expect(ratio, `${direction}: ${Math.round(size.w)}x${Math.round(size.h)}`).toBeLessThan(3.5);
+      expect(ratio, `${direction}: ${Math.round(size.w)}x${Math.round(size.h)}`).toBeGreaterThan(1 / 3.5);
+    }
+  });
+
+  describe("dense graphs", () => {
+    const dense = Array.from({ length: 14 }, (_, i) => node(`n${i}`, `Service ${i}`));
+    const links = [
+      ...dense.slice(1).map((n, i) => ({ from: dense[i].id, to: n.id })),
+      ...dense.slice(2).map((n, i) => ({ from: dense[i].id, to: n.id })),
+      ...dense.slice(4).map((n, i) => ({ from: dense[i].id, to: n.id })),
+      { from: "n0", to: "n13" },
+      { from: "n1", to: "n12" },
+    ];
+    const averageRoute = (routes: Record<number, Array<{ x: number; y: number }>>) => {
+      const lengths = Object.values(routes).map((r) =>
+        r.slice(1).reduce((sum, p, k) => sum + Math.abs(p.x - r[k].x) + Math.abs(p.y - r[k].y), 0),
+      );
+      return lengths.reduce((a, b) => a + b, 0) / lengths.length;
+    };
+    const fromScreenShape = (size: { w: number; h: number }) => Math.abs(Math.log(size.w / size.h / 1.6));
+
+    it("is not wrapped, so edges stay short instead of looping around the outside", async () => {
+      const { size, routes } = await layoutGraph(dense, links, "right");
+      expect(Object.keys(routes)).toHaveLength(links.length);
+      expect(averageRoute(routes) / (size.w + size.h)).toBeLessThan(0.3);
+    });
+
+    it("uses whichever orientation is closer to a screen shape", async () => {
+      const chosen = await layoutGraph(dense, links, "right");
+      const right = await runLayout(dense, links, "right", false);
+      const down = await runLayout(dense, links, "down", false);
+      const best = Math.min(fromScreenShape(right.size), fromScreenShape(down.size));
+      expect(fromScreenShape(chosen.size)).toBeCloseTo(best, 5);
+    });
   });
 
   it("lays out a single node", async () => {

@@ -14,6 +14,7 @@ const layout = {
     b: { x: 300, y: 0, w: 140, h: 70 },
   },
   size: { w: 440, h: 70 },
+  routes: {} as Record<number, Array<{ x: number; y: number }>>,
 };
 const nodes = [
   { id: "a", label: "A", shape: "rectangle" },
@@ -46,6 +47,14 @@ describe("buildDiagramSkeleton", () => {
     }
   });
 
+  it("uses the route ELK worked out between two new shapes, moved to the origin", () => {
+    const routed = { ...layout, routes: { 0: [{ x: 140, y: 35 }, { x: 220, y: 35 }, { x: 220, y: 90 }, { x: 300, y: 90 }] } };
+    const { skeleton } = build([{ from: "a", to: "b" }], { layout: routed });
+    const arrow = skeleton.find((s) => s.type === "arrow") as unknown as { x: number; y: number; points: number[][] };
+    expect(arrow).toMatchObject({ x: 1140, y: 235 });
+    expect(arrow.points).toEqual([[0, 0], [80, 0], [80, 55], [160, 55]]);
+  });
+
   it("binds arrows between new shapes and labels them", () => {
     const { skeleton } = build([{ from: "a", to: "b", label: "yes" }]);
     const arrow = skeleton.find((s) => s.type === "arrow") as unknown as {
@@ -69,7 +78,7 @@ describe("buildDiagramSkeleton", () => {
 
   it("makes stickies yellow sticky notes", () => {
     const { skeleton } = buildDiagramSkeleton({
-      layout: { positions: { s: { x: 0, y: 0, w: 120, h: 120 } }, size: { w: 120, h: 120 } },
+      layout: { positions: { s: { x: 0, y: 0, w: 120, h: 120 } }, size: { w: 120, h: 120 }, routes: {} },
       nodes: [{ id: "s", label: "Idea", shape: "sticky" }],
       edges: [],
       origin: { x: 0, y: 0 },
@@ -126,6 +135,26 @@ describe("chooseOrigin", () => {
     const rect = { ...spot, ...size };
     const bounds = sceneBounds(board)!;
     expect(rectsOverlap({ x: rect.x, y: rect.y, w: rect.w, h: rect.h }, bounds)).toBe(false);
+  });
+
+  it("keeps the padding of a titled frame clear of everything else", () => {
+    const board = checkoutBoard();
+    const size = { w: 400, h: 200 };
+    const pad = { x: 30, top: 60, bottom: 30 };
+    const spot = chooseOrigin(board, size, undefined, pad);
+    const framed = { x: spot.x - pad.x, y: spot.y - pad.top, w: size.w + pad.x * 2, h: size.h + pad.top + pad.bottom };
+    expect(rectsOverlap(framed, sceneBounds(board)!)).toBe(false);
+  });
+
+  it("places a framed diagram beside a named element without covering the frame that holds it", () => {
+    const board = checkoutBoard();
+    const size = { w: 400, h: 200 };
+    const pad = { x: 30, top: 60, bottom: 30 };
+    const spot = chooseOrigin(board, size, "Auth Service", pad);
+    const framed = { x: spot.x - pad.x, y: spot.y - pad.top, w: size.w + pad.x * 2, h: size.h + pad.top + pad.bottom };
+    const checkout = buildSceneIndex(board).items.find((i) => i.label === "Checkout service")!;
+    const frameBox = { x: checkout.raw.x, y: checkout.raw.y, w: checkout.raw.width, h: checkout.raw.height };
+    expect(rectsOverlap(framed, frameBox)).toBe(false);
   });
 
   it("places it beside a named element", () => {

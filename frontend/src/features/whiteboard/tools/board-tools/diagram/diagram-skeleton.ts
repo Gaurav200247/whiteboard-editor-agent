@@ -30,7 +30,7 @@ export interface ExistingBinding {
 }
 
 export const STICKY_COLOR = "#ffec99";
-const FRAME_PADDING = { x: 30, top: 60, bottom: 30 };
+export const FRAME_PADDING = { x: 30, top: 60, bottom: 30 };
 
 export const defaultNewId = (name: string): string =>
   `ai-${globalThis.crypto.randomUUID().slice(0, 8)}-${name}`;
@@ -107,7 +107,11 @@ export function buildDiagramSkeleton(p: {
     const from = endpoint(edge.from);
     const to = endpoint(edge.to);
     const arrowId = newId(`edge${i}`);
-    const route = arrowGeometry(routePoints(from.rect, to.rect));
+    // Between two new shapes, ELK has already routed around everything; otherwise fall back to a simple step route.
+    const routed = !from.existing && !to.existing ? p.layout.routes[i] : undefined;
+    const route = arrowGeometry(
+      routed ? routed.map((pt) => ({ x: pt.x + p.origin.x, y: pt.y + p.origin.y })) : routePoints(from.rect, to.rect),
+    );
     if (from.existing) existingBindings.push({ arrowId, side: "start", elementId: from.id });
     if (to.existing) existingBindings.push({ arrowId, side: "end", elementId: to.id });
     skeleton.push({
@@ -164,14 +168,24 @@ export function attachExistingBindings(
   return { created: nextCreated, current: nextCurrent };
 }
 
-/** Where a new block of `size` goes: beside a named element, or right of everything, never on top of anything. */
+/**
+ * Where a new block of `size` goes: beside a named element, or right of everything,
+ * never on top of anything. `pad` is the room a titled frame needs around the block;
+ * it is kept clear too, and the returned origin is where the block itself starts.
+ */
 export function chooseOrigin(
   elements: readonly ExcalidrawElement[],
   size: { w: number; h: number },
   near?: string,
+  pad: { x: number; top: number; bottom: number } = { x: 0, top: 0, bottom: 0 },
 ): { x: number; y: number } {
   const nearBounds = near
     ? rectOf(resolveElement(buildSceneIndex(elements), near).raw)
     : undefined;
-  return findEmptySpot(elements, size, nearBounds);
+  const spot = findEmptySpot(
+    elements,
+    { w: size.w + pad.x * 2, h: size.h + pad.top + pad.bottom },
+    nearBounds,
+  );
+  return { x: spot.x + pad.x, y: spot.y + pad.top };
 }
