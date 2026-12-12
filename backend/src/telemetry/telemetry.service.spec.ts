@@ -1,0 +1,72 @@
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AppConfigService } from '../config';
+import { TelemetryService, type ToolCallRecord } from './telemetry.service';
+
+const call = (outcome: ToolCallRecord['outcome']): ToolCallRecord => ({
+  runId: 'r1',
+  agent: 'analyst',
+  step: 1,
+  tool: 'query_elements',
+  outcome,
+  durationMs: 10,
+  resultChars: 100,
+  args: { text: 'secret' },
+  board: null,
+});
+
+const make = (enabled = true) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tele-'));
+  const svc = new TelemetryService({ telemetryEnabled: enabled } as AppConfigService, dir);
+  return { svc, dir };
+};
+const flush = () => new Promise((r) => setTimeout(r, 50));
+
+describe('TelemetryService', () => {
+  it('summarises failure rate and lists offered tools that were never called', async () => {
+    const { svc } = make();
+    svc.registerTools(['query_elements', 'find_text']);
+    svc.recordToolCall(call('ok'));
+    svc.recordToolCall(call('ok'));
+    svc.recordToolCall(call('failed'));
+    await flush();
+    const summary = (await svc.toolSummary()) as {
+      tools: Array<{ tool: string; failureRate: number }>;
+      neverCalled: string[];
+    };
+    expect(summary.tools[0].failureRate).toBeCloseTo(0.333, 2);
+    expect(summary.neverCalled).toEqual(['find_text']);
+  });
+
+  it('writes redacted args, never the raw text', async () => {
+    const { svc, dir } = make();
+    svc.recordToolCall(call('ok'));
+    await flush();
+    const text = readFileSync(join(dir, 'tool-calls.jsonl'), 'utf8');
+    expect(text).not.toContain('secret');
+    expect(text).toContain('"len":6');
+  });
+
+  it('writes nothing when disabled', async () => {
+    const { svc, dir } = make(false);
+    svc.recordToolCall(call('ok'));
+    await flush();
+    expect(() => readFileSync(join(dir, 'tool-calls.jsonl'), 'utf8')).toThrow();
+  });
+
+  it('hashes the board and keeps only counts', () => {
+    const { svc } = make();
+    const shape = svc.boardShape({
+      boardId: 'abc',
+      counts: { rectangle: 3, arrow: 2 },
+      frames: [{ id: 'el_1' }],
+    });
+    expect(shape).toEqual({
+      boardHash: expect.stringMatching(/^[0-9a-f]{12}$/) as string,
+      counts: { rectangle: 3, arrow: 2 },
+      frames: 1,
+    });
+    expect(svc.boardShape('nope')).toBeNull();
+  });
+});
