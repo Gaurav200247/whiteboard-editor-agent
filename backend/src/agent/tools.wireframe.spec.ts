@@ -136,3 +136,145 @@ describe('planWrite create_wireframe', () => {
     ]);
   });
 });
+
+describe('planWrite create_wireframe, modern components', () => {
+  it('accepts the new components with their fields', () => {
+    const plan = ok(
+      planWrite('create_wireframe', {
+        device: 'browser',
+        accent: 'green',
+        components: [
+          {
+            type: 'navbar',
+            text: 'Acme',
+            items: ['Product', 'Pricing'],
+            label: 'Get started',
+          },
+          {
+            type: 'hero',
+            title: 'Build faster',
+            text: 'Calm.',
+            label: 'Start',
+            right: 'Demo',
+          },
+          { type: 'search', placeholder: 'Search docs' },
+          { type: 'chips', items: ['All', 'Open'], active: 0 },
+          { type: 'stat', title: 'Revenue', text: '$12k' },
+          { type: 'progress', text: 'Storage', value: 62 },
+          {
+            type: 'list',
+            items: ['Orders'],
+            icons: ['package'],
+            details: ['3 active'],
+          },
+          { type: 'footer', text: '© Acme', items: ['Privacy'] },
+        ],
+      }),
+    );
+    expect(plan.browserArgs.accent).toBe('green');
+    expect((plan.browserArgs.components as unknown[]).length).toBe(8);
+  });
+
+  it('refuses an unknown accent', () => {
+    expect(
+      refusal(
+        planWrite('create_wireframe', {
+          accent: 'neon',
+          components: [{ type: 'divider' }],
+        }),
+      ),
+    ).toMatch(/accent/);
+  });
+
+  it('allows an outline button and a caption text, and refuses other variants', () => {
+    expect(
+      ok(
+        planWrite('create_wireframe', {
+          components: [{ type: 'button', label: 'Back', variant: 'outline' }],
+        }),
+      ),
+    ).toBeDefined();
+    expect(
+      ok(
+        planWrite('create_wireframe', {
+          components: [{ type: 'text', text: 'Small print', style: 'caption' }],
+        }),
+      ),
+    ).toBeDefined();
+    expect(
+      refusal(
+        planWrite('create_wireframe', {
+          components: [{ type: 'button', label: 'x', variant: 'ghost' }],
+        }),
+      ),
+    ).toMatch(/variant/);
+  });
+
+  it('drops icon names it does not know instead of failing the screen, and keeps known ones', () => {
+    const plan = ok(
+      planWrite('create_wireframe', {
+        components: [
+          { type: 'card', title: 'Fast', icon: 'unicorn' },
+          { type: 'card', title: 'Safe', icon: 'lock' },
+        ],
+      }),
+    );
+    expect(plan.browserArgs.components).toEqual([
+      { type: 'card', title: 'Fast' },
+      { type: 'card', title: 'Safe', icon: 'lock' },
+    ]);
+  });
+
+  it('keeps a progress value within 0 to 100', () => {
+    const plan = ok(
+      planWrite('create_wireframe', {
+        components: [{ type: 'progress', text: 'A', value: 250 }],
+      }),
+    );
+    expect(
+      (plan.browserArgs.components as Array<{ value: number }>)[0].value,
+    ).toBe(100);
+  });
+
+  it('wants a navbar or header first, and a nav, footer or fab only after the rest', () => {
+    expect(
+      refusal(
+        planWrite('create_wireframe', {
+          components: [{ type: 'divider' }, { type: 'navbar', text: 'A' }],
+        }),
+      ),
+    ).toMatch(/navbar.*first/);
+    expect(
+      refusal(
+        planWrite('create_wireframe', {
+          components: [{ type: 'footer', text: 'x' }, { type: 'divider' }],
+        }),
+      ),
+    ).toMatch(/footer.*last/);
+    expect(
+      ok(
+        planWrite('create_wireframe', {
+          components: [
+            { type: 'divider' },
+            { type: 'nav', items: ['A', 'B'] },
+            { type: 'fab' },
+          ],
+        }),
+      ),
+    ).toBeDefined();
+  });
+
+  it('refuses a second header, nav or footer', () => {
+    expect(
+      refusal(
+        planWrite('create_wireframe', {
+          components: [
+            { type: 'divider' },
+            { type: 'footer', text: 'a' },
+            { type: 'footer', text: 'b' },
+          ],
+        }),
+      ),
+    ).toMatch(/one footer/);
+  });
+});

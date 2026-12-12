@@ -56,6 +56,51 @@ export const FRAME_PADDING = { x: 30, top: 60, bottom: 30 };
 const ICON_SIZE = 44;
 const ICON_TOP = 14;
 
+/** The even margin, on every side, between a frame and the content it holds. */
+export const FRAME_MARGIN = 24;
+
+/**
+ * A titled frame around content that starts at `origin` and is `size` big. Excalidraw pins a frame's top-left
+ * to its children's bounds minus 10 whatever x and y say, so an invisible child spread out to the margin is
+ * added: the frame then has the same room on every side, not tight at the top-left and loose at the bottom-right.
+ */
+export function frameAround(p: {
+  name: string;
+  children: string[];
+  origin: { x: number; y: number };
+  size: { w: number; h: number };
+  tag: Record<string, unknown>;
+  newId: (name: string) => string;
+}): ExcalidrawElementSkeleton[] {
+  const pad = FRAME_MARGIN - 10;
+  const padId = p.newId("frame-pad");
+  return [
+    {
+      type: "rectangle",
+      id: padId,
+      x: p.origin.x - pad,
+      y: p.origin.y - pad,
+      width: p.size.w + pad * 2,
+      height: p.size.h + pad * 2,
+      backgroundColor: "transparent",
+      strokeColor: "transparent",
+      strokeWidth: 1,
+      roughness: 0,
+      customData: { ...p.tag, kind: "decor" },
+    } as ExcalidrawElementSkeleton,
+    {
+      type: "frame",
+      name: p.name,
+      children: [...p.children, padId],
+      x: p.origin.x - FRAME_MARGIN,
+      y: p.origin.y - FRAME_MARGIN,
+      width: p.size.w + FRAME_MARGIN * 2,
+      height: p.size.h + FRAME_MARGIN * 2,
+      customData: p.tag,
+    } as ExcalidrawElementSkeleton,
+  ];
+}
+
 export const defaultNewId = (name: string): string =>
   `ai-${globalThis.crypto.randomUUID().slice(0, 8)}-${name}`;
 
@@ -217,16 +262,16 @@ export function buildDiagramSkeleton(p: {
   });
 
   if (p.frame) {
-    skeleton.push({
-      type: "frame",
-      name: p.frame,
-      children: Object.values(shapeIds),
-      x: p.origin.x - FRAME_PADDING.x,
-      y: p.origin.y - FRAME_PADDING.top,
-      width: p.layout.size.w + FRAME_PADDING.x * 2,
-      height: p.layout.size.h + FRAME_PADDING.top + FRAME_PADDING.bottom,
-      customData: tag,
-    } as ExcalidrawElementSkeleton);
+    skeleton.push(
+      ...frameAround({
+        name: p.frame,
+        children: Object.values(shapeIds),
+        origin: p.origin,
+        size: p.layout.size,
+        tag,
+        newId,
+      }),
+    );
   }
 
   return { skeleton, existingBindings, shapeIds, files: [...files.values()] };

@@ -50,4 +50,11 @@ Tenor is not supported: Google stopped issuing new Tenor API keys in January 202
 
 ## UI wireframes
 
-Ask for an app screen or web page ("a mobile login screen with email, password and a sign in button") and the agent draws a low-fidelity wireframe: a phone, tablet or browser window with a header, a bottom nav bar and the components in between (text, inputs, buttons, images, lists, tabs, cards, toggles, checkboxes, avatars, dividers, and rows of up to four side by side). The agent only describes the components; the app does all layout. Each screen is its own request; use a diagram for the flow between screens.
+Ask for an app screen or a website ("a mobile finance home screen", "a landing page for a SaaS called Orbit") and the agent draws it in a current product-design style:
+
+- **Phone or tablet:** a bezel with a dynamic island, status bar and home indicator, a large title header, rounded cards on a soft screen, pill buttons, and a floating tab bar with icons.
+- **Browser:** a window with traffic-light dots and an address bar, a site navbar (logo, links, call to action), a hero with a main and a second button next to a picture block, stats and feature cards, and a footer.
+- **Components:** text, inputs, search, buttons (primary, secondary, outline), images, lists with icon rows and detail lines, segmented tabs, chips, cards, stats, progress, toggles, checkboxes, avatars, a floating action button, and rows of up to four side by side.
+- **Accent:** indigo by default, or blue, green, orange or pink to suit the product.
+
+The agent only describes the screen, with real content; the app does all layout, on an 8px grid. Excalidraw has no shadows, gradients or blur, so depth is a soft screen under white cards with a hairline border. Each screen is its own request; use a diagram for the flow between screens.

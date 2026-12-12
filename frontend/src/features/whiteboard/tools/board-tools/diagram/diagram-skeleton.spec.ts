@@ -4,9 +4,11 @@ import { checkoutBoard } from "../../utils/fixtures";
 import { buildSceneIndex, toAlias } from "../../utils";
 import { rectsOverlap, sceneBounds } from "../../utils/bounds";
 import {
+  FRAME_MARGIN,
   attachExistingBindings,
   buildDiagramSkeleton,
   chooseOrigin,
+  frameAround,
 } from "./diagram-skeleton";
 
 const layout = {
@@ -38,6 +40,48 @@ const build = (
     newId,
     ...extra,
   });
+
+describe("frameAround", () => {
+  const made = () =>
+    frameAround({
+      name: "Screen",
+      children: ["a", "b"],
+      origin: { x: 100, y: 200 },
+      size: { w: 300, h: 400 },
+      tag: { agentRunId: "run-1" },
+      newId: (n) => `id-${n}`,
+    }) as unknown as Array<
+      Record<string, unknown> & {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      }
+    >;
+
+  it("leaves an even margin on every side of the content", () => {
+    const [, frame] = made();
+    expect(frame.x).toBe(100 - FRAME_MARGIN);
+    expect(frame.y).toBe(200 - FRAME_MARGIN);
+    expect(frame.width).toBe(300 + FRAME_MARGIN * 2);
+    expect(frame.height).toBe(400 + FRAME_MARGIN * 2);
+  });
+
+  it("adds an invisible child that spreads the children out to the margin, since Excalidraw pins a frame to its children's bounds minus 10", () => {
+    const [pad, frame] = made();
+    expect(pad).toMatchObject({
+      type: "rectangle",
+      backgroundColor: "transparent",
+      strokeColor: "transparent",
+    });
+    expect(pad.x).toBe(frame.x + 10);
+    expect(pad.y).toBe(frame.y + 10);
+    expect(pad.width).toBe(frame.width - 20);
+    expect(pad.height).toBe(frame.height - 20);
+    expect(frame.children).toEqual(["a", "b", pad.id]);
+    expect(pad.customData).toEqual({ agentRunId: "run-1", kind: "decor" });
+  });
+});
 
 describe("label text", () => {
   it("uses the ink of the node's colour, not its outline, and the label size", () => {
@@ -148,7 +192,7 @@ describe("buildDiagramSkeleton", () => {
   });
 
   it("wraps the shapes in a titled frame when asked", () => {
-    const { skeleton } = build([{ from: "a", to: "b" }], {
+    const { skeleton, shapeIds } = build([{ from: "a", to: "b" }], {
       frame: "Signup flow",
     });
     const frame = skeleton.find((s) => s.type === "frame") as unknown as {
@@ -156,7 +200,9 @@ describe("buildDiagramSkeleton", () => {
       children: string[];
     };
     expect(frame.name).toBe("Signup flow");
-    expect(frame.children).toHaveLength(2);
+    expect(frame.children).toEqual(
+      expect.arrayContaining(Object.values(shapeIds)),
+    );
   });
 
   it("refuses an edge to something that is neither a node nor an element on the board", () => {

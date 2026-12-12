@@ -1,3 +1,4 @@
+import type { BinaryFileData } from "@excalidraw/excalidraw/types";
 import { getBoardApi } from "../../../lib/board-api";
 import type { ToolHandler } from "../../types";
 import { buildSceneIndex } from "../../utils";
@@ -7,6 +8,7 @@ import {
   chooseOrigin,
 } from "../diagram/diagram-skeleton";
 import { currentRunId } from "../run-context";
+import type { AccentName } from "./wireframe-theme";
 import {
   buildWireframeSkeleton,
   type WireframeComponent,
@@ -16,6 +18,7 @@ import {
 interface Args {
   device?: WireframeDevice;
   components: WireframeComponent[];
+  accent?: AccentName;
   title?: string;
   near?: string;
 }
@@ -33,6 +36,7 @@ export const createWireframeTool: ToolHandler = async (raw) => {
   const probe = buildWireframeSkeleton({
     device,
     components: args.components,
+    accent: args.accent,
     origin: { x: 0, y: 0 },
   });
   const origin = chooseOrigin(
@@ -41,9 +45,10 @@ export const createWireframeTool: ToolHandler = async (raw) => {
     args.near,
     args.title ? FRAME_PADDING : undefined,
   );
-  const { skeleton } = buildWireframeSkeleton({
+  const { skeleton, files } = buildWireframeSkeleton({
     device,
     components: args.components,
+    accent: args.accent,
     origin,
     title: args.title,
     runId: currentRunId(),
@@ -57,6 +62,8 @@ export const createWireframeTool: ToolHandler = async (raw) => {
     api.getSceneElementsIncludingDeleted(),
     [],
   );
+  // The icons' image files have to be on the board before the elements that point at them.
+  if (files.length) api.addFiles(files as unknown as BinaryFileData[]);
   api.updateScene({
     elements: [...next.current, ...next.created],
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,

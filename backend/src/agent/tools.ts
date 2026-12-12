@@ -87,6 +87,36 @@ const ICON_NAMES = [
   'terminal',
   'table',
   'bolt',
+  'home',
+  'back',
+  'chevron',
+  'menu',
+  'close',
+  'plus',
+  'heart',
+  'star',
+  'camera',
+  'calendar',
+  'message',
+  'bookmark',
+  'play',
+  'pin',
+  'image',
+  'compass',
+  'wallet',
+  'grid',
+  'check',
+  'share',
+  'download',
+  'edit',
+  'filter',
+  'eye',
+  'video',
+  'music',
+  'gift',
+  'tag',
+  'truck',
+  'profile',
 ] as const;
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 const ARROWHEADS = [
@@ -449,66 +479,108 @@ const WF_MAX = 30;
 const WF_ROW_MAX = 4;
 const WF_TYPES = [
   'header',
+  'navbar',
   'text',
   'input',
+  'search',
   'button',
   'image',
   'list',
   'tabs',
+  'chips',
   'nav',
   'card',
+  'stat',
+  'progress',
   'toggle',
   'checkbox',
   'avatar',
   'divider',
+  'fab',
+  'hero',
+  'footer',
   'row',
 ] as const;
 /** The fields each component type uses; anything else the model sends is dropped. */
 const WF_FIELDS: Record<string, readonly string[]> = {
   header: ['text', 'left', 'right'],
+  navbar: ['text', 'items', 'label'],
   text: ['text', 'style'],
-  input: ['label', 'placeholder'],
+  input: ['label', 'placeholder', 'icon'],
+  search: ['placeholder'],
   button: ['label', 'variant'],
   image: ['label', 'height'],
-  list: ['items'],
+  list: ['items', 'icons', 'details'],
   tabs: ['items', 'active'],
-  nav: ['items', 'active'],
-  card: ['title', 'text'],
+  chips: ['items', 'active'],
+  nav: ['items', 'icons', 'active'],
+  card: ['title', 'text', 'icon'],
+  stat: ['title', 'text'],
+  progress: ['text', 'value'],
   toggle: ['label', 'on'],
   checkbox: ['label', 'checked'],
   avatar: ['label'],
   divider: [],
+  fab: ['icon'],
+  hero: ['title', 'text', 'label', 'right'],
+  footer: ['text', 'items'],
   row: ['children'],
 };
 /** The one field a component cannot do without. */
 const WF_REQUIRED: Record<string, string> = {
   header: 'text',
+  navbar: 'text',
   text: 'text',
   input: 'label',
   button: 'label',
   list: 'items',
   tabs: 'items',
+  chips: 'items',
   nav: 'items',
   card: 'title',
+  stat: 'title',
+  progress: 'text',
   toggle: 'label',
   checkbox: 'label',
+  hero: 'title',
   row: 'children',
 };
 const WF_ENUMS: Record<string, readonly string[]> = {
-  variant: ['primary', 'secondary'],
-  style: ['heading', 'body', 'muted'],
+  variant: ['primary', 'secondary', 'outline'],
+  style: ['heading', 'body', 'muted', 'caption'],
   left: ['back', 'menu', 'close'],
   height: ['small', 'medium', 'large'],
+};
+export const WF_ACCENTS = [
+  'indigo',
+  'blue',
+  'green',
+  'orange',
+  'pink',
+] as const;
+/** Pieces pinned to the top (one, and first) or the bottom (after everything else) of a screen. */
+const WF_HEAD = ['header', 'navbar'];
+const WF_TAIL = ['nav', 'footer', 'fab'];
+const WF_TAIL_NAME: Record<string, string> = {
+  nav: 'nav bar',
+  footer: 'footer',
+  fab: 'floating button',
 };
 
 export const CREATE_WIREFRAME = tool(
   'create_wireframe',
-  `Draw a low-fidelity UI wireframe of one screen: a phone, tablet or browser window with the components listed top to bottom. Use it for app screens, web pages and layouts (login, dashboard, settings, checkout), not for flowcharts. Describe components only; the app does all layout. Up to ${WF_MAX} components.`,
+  `Draw one screen of a modern UI: a phone, tablet or browser window with the components top to bottom. Use it for app screens, web pages and layouts (login, home, dashboard, settings, checkout, landing page), not for flowcharts. Describe components only, with realistic content; the app does all layout and styling. Up to ${WF_MAX} components.`,
   {
     device: {
       type: 'string',
       enum: [...DEVICES],
       description: 'Default phone.',
+    },
+    accent: {
+      type: 'string',
+      enum: [...WF_ACCENTS],
+      description:
+        'Brand colour for buttons, active tabs and icons. Default indigo; pick one that suits the product.',
     },
     title: {
       type: 'string',
@@ -516,7 +588,7 @@ export const CREATE_WIREFRAME = tool(
     },
     components: {
       type: 'array',
-      description: `Top to bottom. Types: header (text, left back|menu|close, right: a short action), text (text, style heading|body|muted), input (label, placeholder), button (label, variant primary|secondary), image (label, height small|medium|large), list (items), tabs (items, active index), nav (items, active index: bottom bar), card (title, text), toggle (label, on), checkbox (label, checked), avatar (label), divider, row (children: up to ${WF_ROW_MAX} simple components side by side). A header must come first and a nav last.`,
+      description: `Top to bottom. Pinned: header (text = screen title, left back|menu|close, right = a short action) or navbar (text = logo, items = links, label = call to action) comes first; nav (items = tab names, icons, active index), footer (text, items) and fab (icon) come last. Content: text (text, style heading|body|muted|caption), input (label, placeholder, icon), search (placeholder), button (label, variant primary|secondary|outline), image (label, height small|medium|large), list (items, icons = one per item, details = one per item), tabs (items, active), chips (items, active), card (title, text, icon), stat (title = label, text = value), progress (text, value 0-100), toggle (label, on), checkbox (label, checked), avatar (label = a name), divider, hero (title, text, label = main button, right = second button; websites), row (children: up to ${WF_ROW_MAX} simple components side by side). Icons are names such as home, search, profile, settings, cart, message, heart, bell, package, wallet, calendar, chart, pin, camera, bolt, lock, star, gift, truck, mail.`,
       items: {
         type: 'object',
         properties: {
@@ -530,8 +602,12 @@ export const CREATE_WIREFRAME = tool(
           left: { type: 'string', enum: WF_ENUMS.left },
           right: { type: 'string' },
           height: { type: 'string', enum: WF_ENUMS.height },
+          icon: { type: 'string' },
           items: { type: 'array', items: { type: 'string' } },
+          icons: { type: 'array', items: { type: 'string' } },
+          details: { type: 'array', items: { type: 'string' } },
           active: { type: 'number' },
+          value: { type: 'number' },
           on: { type: 'boolean' },
           checked: { type: 'boolean' },
           children: { type: 'array', items: { type: 'object' } },
@@ -816,7 +892,7 @@ function cleanComponent(raw: unknown, inRow: boolean): Cleaned {
       ok: false,
       error: `Unknown component "${asText(type)}". Use ${WF_TYPES.join(', ')}.`,
     };
-  if (inRow && ['row', 'header', 'nav'].includes(type))
+  if (inRow && ['row', ...WF_HEAD, ...WF_TAIL].includes(type))
     return {
       ok: false,
       error: `A row can only hold simple components, not a ${type}.`,
@@ -825,10 +901,20 @@ function cleanComponent(raw: unknown, inRow: boolean): Cleaned {
   for (const field of WF_FIELDS[type]) {
     const v = c[field];
     if (v === undefined || v === null) continue;
-    if (field === 'items') {
+    if (field === 'items' || field === 'details') {
       const list = Array.isArray(v) ? v.map(str) : [];
       const items = list.filter((s): s is string => s !== null).slice(0, 8);
-      if (items.length) out.items = items;
+      if (items.length) out[field] = items;
+    } else if (field === 'icons') {
+      // One name per item, in order: an unknown name becomes an empty slot, which the app fills in by guessing from the label.
+      const list = Array.isArray(v) ? v.slice(0, 8) : [];
+      const names = list.map((n) => (oneOf(ICON_NAMES, n) ? n : ''));
+      if (names.some(Boolean)) out.icons = names;
+    } else if (field === 'icon') {
+      if (oneOf(ICON_NAMES, v)) out.icon = v;
+    } else if (field === 'value') {
+      if (typeof v === 'number' && Number.isFinite(v))
+        out.value = Math.max(0, Math.min(100, v));
     } else if (field === 'children') {
       const list = Array.isArray(v) ? v : [];
       if (list.length > WF_ROW_MAX)
@@ -880,20 +966,38 @@ function planWireframe(args: Record<string, unknown>): PlanResult {
     return refuse(
       `Unknown device "${asText(device)}". Use ${DEVICES.join(', ')}.`,
     );
+  const accent = args.accent;
+  if (accent !== undefined && !oneOf(WF_ACCENTS, accent))
+    return refuse(
+      `Unknown accent "${asText(accent)}". Use ${WF_ACCENTS.join(', ')}.`,
+    );
   const list = Array.isArray(args.components) ? args.components : [];
   if (list.length < 1) return refuse('Give at least 1 component.');
   if (list.length > WF_MAX)
     return refuse(`A wireframe can have at most ${WF_MAX} components.`);
 
   const components: Array<Record<string, unknown>> = [];
-  for (const [i, raw] of list.entries()) {
+  for (const raw of list) {
     const cleaned = cleanComponent(raw, false);
     if (!cleaned.ok) return refuse(cleaned.error);
-    if (cleaned.value.type === 'header' && i !== 0)
-      return refuse('The header must be the first component.');
-    if (cleaned.value.type === 'nav' && i !== list.length - 1)
-      return refuse('The nav bar must be the last component.');
     components.push(cleaned.value);
+  }
+  for (const [i, c] of components.entries()) {
+    const type = c.type as string;
+    if (
+      components.filter((o) => o.type === type).length > 1 &&
+      [...WF_HEAD, ...WF_TAIL].includes(type)
+    )
+      return refuse(`Use only one ${WF_TAIL_NAME[type] ?? type}.`);
+    if (WF_HEAD.includes(type) && i !== 0)
+      return refuse(`The ${type} must be the first component.`);
+    if (
+      WF_TAIL.includes(type) &&
+      components.slice(i + 1).some((o) => !WF_TAIL.includes(o.type as string))
+    )
+      return refuse(
+        `A ${WF_TAIL_NAME[type]} must be last, apart from a nav bar, footer or floating button.`,
+      );
   }
   return {
     ok: true,
@@ -901,6 +1005,7 @@ function planWireframe(args: Record<string, unknown>): PlanResult {
       browserTool: 'create_wireframe',
       browserArgs: {
         device,
+        ...(accent !== undefined ? { accent } : {}),
         components,
         ...(str(args.title) ? { title: str(args.title) } : {}),
         ...(str(args.near) ? { near: str(args.near) } : {}),

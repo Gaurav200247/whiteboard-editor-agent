@@ -7,7 +7,7 @@ import {
   ROUNDED,
   nodeStyle,
 } from "../../utils/diagram-style";
-import { FRAME_PADDING, defaultNewId } from "./diagram-skeleton";
+import { defaultNewId, frameAround } from "./diagram-skeleton";
 
 export interface SequenceParticipant {
   id: string;
@@ -211,16 +211,16 @@ export function buildSequenceSkeleton(p: {
   const size = { w: lastRight - p.origin.x, h: HEADER_H + lifelineLength };
 
   if (p.title) {
-    skeleton.push({
-      type: "frame",
-      name: p.title,
-      children,
-      x: p.origin.x - FRAME_PADDING.x,
-      y: p.origin.y - FRAME_PADDING.top,
-      width: size.w + FRAME_PADDING.x * 2,
-      height: size.h + FRAME_PADDING.top + FRAME_PADDING.bottom,
-      customData: tag,
-    } as ExcalidrawElementSkeleton);
+    skeleton.push(
+      ...frameAround({
+        name: p.title,
+        children,
+        origin: p.origin,
+        size,
+        tag,
+        newId,
+      }),
+    );
   }
   return { skeleton, size, participantIds };
 }

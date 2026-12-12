@@ -129,6 +129,8 @@ export function buildSceneIndex(
   const taken = new Set<string>();
 
   for (const e of live) {
+    // The plain parts a generated design is built from (pill ends, hairlines, status-bar bits) are not elements to work with.
+    if (e.customData?.kind === "decor") continue;
     // An icon is decoration on its card, not an element the agent works with. Only a picture the agent added is one.
     if (e.type === "image" && e.customData?.kind !== "picture") continue;
     // Text inside a shape or on an arrow is the label of that element, not an element of its own.

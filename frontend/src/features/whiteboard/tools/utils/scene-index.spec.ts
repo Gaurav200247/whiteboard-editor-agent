@@ -40,6 +40,24 @@ describe("resolveNear", () => {
   });
 });
 
+describe("buildSceneIndex decoration", () => {
+  it("leaves out the plain parts a design is built from, but keeps the text on it", () => {
+    const index = buildSceneIndex([
+      el({ id: "pill", type: "rectangle", customData: { kind: "decor" } }),
+      el({ id: "dot", type: "ellipse", customData: { kind: "decor" } }),
+      el({ id: "rule", type: "line", customData: { kind: "decor" } }),
+      el({
+        id: "word",
+        type: "text",
+        text: "Sign in",
+        originalText: "Sign in",
+      }),
+      el({ id: "box", type: "rectangle" }),
+    ]);
+    expect(index.items.map((i) => i.rawId).sort()).toEqual(["box", "word"]);
+  });
+});
+
 describe("buildSceneIndex pictures", () => {
   it("hides icons but lists a picture, labelled with its title, as an image", () => {
     const index = buildSceneIndex([
