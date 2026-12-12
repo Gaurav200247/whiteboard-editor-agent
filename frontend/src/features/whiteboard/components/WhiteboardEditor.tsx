@@ -9,6 +9,7 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { loadBoard, saveBoard } from "../lib/board-store";
+import { sceneSignature } from "../lib/scene-signature";
 import { notifyBoardChange, setBoardApi } from "../lib/board-api";
 import { DEMO_BOARD } from "../mock/demo-board";
 import { nameSet, readySet, saveStateSet } from "../store/board.slice";
@@ -18,11 +19,6 @@ const SAVE_DEBOUNCE_MS = 500;
 interface Initial {
   elements: readonly ExcalidrawElement[];
   viewBackgroundColor?: string;
-}
-
-/** A cheap fingerprint of the scene, so view-only changes (pan, zoom, selection) don't count as unsaved edits. */
-function sceneSignature(elements: readonly ExcalidrawElement[]): number {
-  return elements.reduce((sum, e) => sum + e.version + (e.isDeleted ? 1 : 0), elements.length);
 }
 
 export default function WhiteboardEditor() {

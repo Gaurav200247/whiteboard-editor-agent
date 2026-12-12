@@ -7,7 +7,7 @@ import {
   type Bounds,
   type SceneIndex,
 } from "../../utils";
-import { connectRects, type Layout } from "../../utils/elk-layout";
+import { arrowGeometry, routePoints, type Layout } from "../../utils/elk-layout";
 import { touch } from "../../utils/touch";
 
 export interface DiagramNode {
@@ -107,16 +107,13 @@ export function buildDiagramSkeleton(p: {
     const from = endpoint(edge.from);
     const to = endpoint(edge.to);
     const arrowId = newId(`edge${i}`);
-    const { start, end } = connectRects(from.rect, to.rect);
+    const route = arrowGeometry(routePoints(from.rect, to.rect));
     if (from.existing) existingBindings.push({ arrowId, side: "start", elementId: from.id });
     if (to.existing) existingBindings.push({ arrowId, side: "end", elementId: to.id });
     skeleton.push({
       type: "arrow",
       id: arrowId,
-      x: start.x,
-      y: start.y,
-      width: end.x - start.x,
-      height: end.y - start.y,
+      ...route,
       ...(from.existing ? {} : { start: { id: from.id } }),
       ...(to.existing ? {} : { end: { id: to.id } }),
       ...(edge.label ? { label: { text: edge.label } } : {}),

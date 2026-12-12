@@ -2,7 +2,7 @@ import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/tran
 import { getBoardApi } from "../../../lib/board-api";
 import type { ToolHandler } from "../../types";
 import { buildSceneIndex, resolveElement, toAlias, type SceneIndex } from "../../utils";
-import { connectRects } from "../../utils/elk-layout";
+import { arrowGeometry, routePoints } from "../../utils/elk-layout";
 import { currentRunId } from "../run-context";
 import { attachExistingBindings, defaultNewId, type ExistingBinding } from "./diagram-skeleton";
 
@@ -18,15 +18,12 @@ export function buildConnect(
 
   const arrowId = (opts.newId ?? defaultNewId)("arrow");
   const rect = (i: typeof from) => ({ x: i.raw.x, y: i.raw.y, w: i.raw.width, h: i.raw.height });
-  const { start, end } = connectRects(rect(from), rect(to));
+  const route = arrowGeometry(routePoints(rect(from), rect(to)));
   return {
     skeleton: {
       type: "arrow",
       id: arrowId,
-      x: start.x,
-      y: start.y,
-      width: end.x - start.x,
-      height: end.y - start.y,
+      ...route,
       ...(args.label ? { label: { text: args.label } } : {}),
       customData: opts.runId ? { agentRunId: opts.runId } : {},
     } as ExcalidrawElementSkeleton,

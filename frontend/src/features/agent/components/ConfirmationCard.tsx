@@ -55,12 +55,8 @@ export function ConfirmationCard({ placement = "board" }: { placement?: "board" 
               >
                 <span className="ci-text">
                   <span className="ci-label">{item.label}</span>
-                  {(item.before || item.after) && (
-                    <span className="ci-change">
-                      {item.before ? `${item.before} → ` : ""}
-                      {item.after}
-                    </span>
-                  )}
+                  {item.before && <span className="ci-change">now: {item.before}</span>}
+                  {item.after && <span className="ci-change ci-after">{item.before ? "to: " : ""}{item.after}</span>}
                 </span>
                 {done ? (
                   <CheckIcon className="i" width={14} height={14} aria-label="Approved" />

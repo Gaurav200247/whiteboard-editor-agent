@@ -61,28 +61,8 @@
 .agent-shell .body { flex: 1; min-height: 0; display: flex; }
 .agent-shell .body[hidden] { display: none; }
 .agent-shell .board-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--surface); }
-.agent-shell .univer-mount { position: absolute; inset: 0; transition: filter .5s, opacity .5s; }
-
-/* Univer's toolbar wrapper picks its background from Univer's own internal
-   dark-mode class, which can end up out of step with the app's actual theme
-   (toggleDarkMode() runs in an effect, a render tick after the app's own
-   light/dark class lands). Pinning it to our theme token — higher
-   specificity than Univer's own `:where(.univer-dark, …)` rules, which
-   count for zero — keeps this sliver of chrome visually married to the
-   rest of the app regardless. */
-.agent-shell .univer-mount .univer-bg-white,
-.agent-shell .univer-mount .univer-bg-gray-800 { background-color: var(--surface) !important; }
-
-/* Univer's own ribbon-tab strip (Start/Formulas/Data/…) is hidden — the
-   topbar's RibbonTabs drives the same ribbon service instead, so the tab
-   switcher lives next to the Sheet/Agents toggle rather than as its own
-   band inside the sheet panel. This is the strip's exact, verified DOM
-   shape: the first child of the header that also holds the toolbar. */
-.agent-shell .univer-mount header > .univer-relative.univer-select-none.univer-h-9 { display: none; }
-
-/* ── Overlay: selection box, cursor flag, write head, trail ─ */
-/* Univer paints its row/column headers on a canvas at z-index 8; agent layers sit above it. */
-.agent-shell .cells-clip { position: absolute; z-index: 10; overflow: hidden; pointer-events: none; }
+/* The overlay layer sits above the Excalidraw canvas and never takes clicks. */
+.agent-shell .overlay-clip { position: absolute; z-index: 10; overflow: hidden; pointer-events: none; }
 .agent-shell .cmarks, .agent-shell .sel-extras { position: absolute; inset: 0; pointer-events: none; }
 .agent-shell .cmark { position: absolute; width: 0; height: 0; border: 4px solid transparent; border-top-color: var(--agent); border-right-color: var(--agent); animation: agent-pop .35s var(--ease) both; }
 .agent-shell .hdr-lit { position: absolute; z-index: 10; pointer-events: none; opacity: 0; background: color-mix(in oklab, var(--agent) 16%, transparent); transition: left .6s var(--ease), top .6s var(--ease), width .6s var(--ease), height .6s var(--ease), opacity .3s; }
@@ -196,7 +176,7 @@
 
 /* ── Command bar ─────────────────────────────────────────── */
 /* The idle launcher: a round button that stands in for the command bar
-   until clicked, so the sheet isn't fronted by an input field at rest. */
+   until clicked, so the board isn't fronted by an input field at rest. */
 .agent-shell .cmd-launcher { position: absolute; z-index: 13; left: 50%; bottom: 18px; transform: translateX(-50%); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--agent); color: var(--agent-ink); box-shadow: var(--shadow-2); animation: cmd-launcher-in .35s var(--ease) both; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .agent-shell .cmd-launcher:hover { transform: translateX(-50%) scale(1.06); box-shadow: var(--shadow-2), 0 0 0 6px color-mix(in oklab, var(--agent) 14%, transparent); }
 .agent-shell .cmd-launcher .i { width: 20px; height: 20px; }
@@ -207,7 +187,7 @@
 @keyframes cmd-launcher-in { from { opacity: 0; transform: translateX(-50%) scale(.7); } }
 
 /* A soft scrim behind the open drawer — click it to dismiss, same as Escape. */
-/* Below the bubble (12) so the answer stays scrollable; above the sheet so a click outside closes the overlay. */
+/* Below the bubble (12) so the answer stays scrollable; above the board so a click outside closes the overlay. */
 .agent-shell .cmd-backdrop { position: absolute; inset: 0; z-index: 11; background: color-mix(in oklab, var(--ink) 6%, transparent); animation: cmd-backdrop-in .3s var(--ease); }
 @keyframes cmd-backdrop-in { from { opacity: 0; } }
 
@@ -231,7 +211,7 @@
 
 /* ── Run ledger ──────────────────────────────────────────── */
 .agent-shell .ledger { flex: none; width: var(--ledger-w, 392px); border-left: 1px solid var(--line); background: var(--surface); position: relative; overflow: hidden; transition: width .5s var(--ease), border-color .5s var(--ease); }
-/* Collapsed reserves no layout width at all, so the sheet gets the full
+/* Collapsed reserves no layout width at all, so the board gets the full
    screen back — the glance rail below floats over its right edge instead
    of sitting in a reserved column. */
 .agent-shell[data-ledger="collapsed"] .ledger { width: 0; border-left-color: transparent; overflow: visible; }
@@ -356,7 +336,7 @@
 .agent-shell .ctx-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 26px; padding: 0 3px 0 9px; border-radius: 7px; border: 1px solid color-mix(in oklab, var(--agent) 30%, var(--line)); background: color-mix(in oklab, var(--agent) 8%, var(--surface)); font-size: 12px; color: var(--ink); animation: agent-rise .3s var(--ease) both; }
 .agent-shell .ctx-pill:not(:has(button)) { padding-right: 9px; }
 .agent-shell .ctx-pill::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid var(--agent); }
-.agent-shell .ctx-sheet { color: var(--ink-3); min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .ctx-text { color: var(--ink-3); min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-shell .ctx-range { flex: none; font-family: var(--font-data); font-size: 11.5px; font-weight: 500; }
 .agent-shell .ctx-pill button { flex: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: var(--ink-3); transition: background-color .15s, color .15s; }
 .agent-shell .ctx-pill button:hover { background: color-mix(in oklab, var(--agent) 16%, transparent); color: var(--ink); }
@@ -438,7 +418,7 @@
   .agent-shell .lg-full { width: 100%; opacity: 1; pointer-events: auto; }
   .agent-shell .ledger-handle { display: none; }
   /* Collapsed drops the panel to nothing, same as the desktop rail column,
-     so the sheet still gets the full screen back on narrow layouts. */
+     so the board still gets the full screen back on narrow layouts. */
   .agent-shell[data-ledger="collapsed"] .ledger { height: 0; margin-top: 0; border-top-color: transparent; box-shadow: none; }
   .agent-shell[data-ledger="collapsed"] .lg-full { opacity: 0; pointer-events: none; }
   .agent-shell .rail { display: none; }
@@ -494,7 +474,7 @@
 @keyframes agent-activity { 50% { transform: scale(1.12) rotate(-8deg); box-shadow: 0 0 0 4px color-mix(in oklab, var(--agent) 12%, transparent); } }
 .agent-shell .activity-text { min-width: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(90deg, var(--ink-2) 0%, var(--ink-2) 35%, var(--ink) 50%, var(--ink-2) 65%, var(--ink-2) 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: agent-shimmer 1.8s linear infinite; }
 
-/* Stepping through the separate areas a change touches; each step scrolls the sheet to that area. */
+/* Stepping through the separate areas a change touches; each step scrolls the board to that area. */
 .agent-shell .confirm-nav { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in oklab, var(--write) 5%, transparent); }
 .agent-shell .confirm-nav .nav-btn { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color .15s, color .15s; }
 .agent-shell .confirm-nav .nav-btn:hover { background: color-mix(in oklab, var(--write) 14%, transparent); color: var(--ink); }
@@ -515,11 +495,12 @@
 .agent-shell .confirm-item[data-approved="true"] { opacity: .6; }
 .agent-shell .ci-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .agent-shell .ci-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.agent-shell .ci-change { font-family: var(--font-data); font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-shell .ci-change { font-family: var(--font-data); font-size: 11px; color: var(--ink-3); overflow-wrap: anywhere; line-height: 1.35; }
+.agent-shell .ci-after { color: var(--ink); }
 .agent-shell .ci-allow { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 500; }
 .agent-shell .ci-allow:hover { background: var(--surface-2); }
 .agent-shell .confirm-approved { margin: 0 0 8px; font-size: 12px; color: var(--ok); }
 
 /* ── Board overlay: covers the whole canvas and follows pan/zoom instantly ── */
-.agent-shell .board-wrap .cells-clip { inset: 0; }
+.agent-shell .board-wrap .overlay-clip { inset: 0; }
 .agent-shell .board-wrap .sel { transition: opacity .25s var(--ease); }

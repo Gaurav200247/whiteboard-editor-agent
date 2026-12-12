@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rectsOverlap } from "./bounds";
-import { connectRects, layoutGraph, nodeSize } from "./elk-layout";
+import { connectRects, layoutGraph, nodeSize, routePoints } from "./elk-layout";
 
 const node = (id: string, label = id, shape = "rectangle") => ({ id, label, shape });
 
@@ -52,6 +52,39 @@ describe("nodeSize", () => {
       nodeSize(node("a", "Hi")).w,
     );
     expect(nodeSize(node("s", "idea", "sticky"))).toEqual({ w: 120, h: 120 });
+  });
+});
+
+describe("routePoints", () => {
+  const consecutiveAxisAligned = (pts: Array<{ x: number; y: number }>) =>
+    pts.slice(1).every((p, i) => p.x === pts[i].x || p.y === pts[i].y);
+
+  it("is a straight line when the boxes line up", () => {
+    const a = { x: 0, y: 0, w: 100, h: 60 };
+    const b = { x: 0, y: 200, w: 100, h: 60 };
+    expect(routePoints(a, b)).toEqual([
+      { x: 50, y: 60 },
+      { x: 50, y: 200 },
+    ]);
+  });
+
+  it("steps sideways halfway when boxes are stacked but off-centre, using only horizontal and vertical segments", () => {
+    const a = { x: 0, y: 0, w: 100, h: 60 };
+    const b = { x: 40, y: 200, w: 200, h: 60 };
+    const pts = routePoints(a, b);
+    expect(pts).toHaveLength(4);
+    expect(pts[0]).toEqual({ x: 50, y: 60 });
+    expect(pts[3]).toEqual({ x: 140, y: 200 });
+    expect(consecutiveAxisAligned(pts)).toBe(true);
+  });
+
+  it("does the same side by side, leaving the facing sides", () => {
+    const a = { x: 0, y: 0, w: 100, h: 60 };
+    const b = { x: 300, y: 80, w: 100, h: 60 };
+    const pts = routePoints(a, b);
+    expect(pts[0]).toEqual({ x: 100, y: 30 });
+    expect(pts.at(-1)).toEqual({ x: 300, y: 110 });
+    expect(consecutiveAxisAligned(pts)).toBe(true);
   });
 });
 

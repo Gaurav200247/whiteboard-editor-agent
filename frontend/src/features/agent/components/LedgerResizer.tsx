@@ -3,7 +3,7 @@ import { clampWidth, KEY_STEP, LEDGER_DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH, store
 
 /**
  * The drag handle on the panel's left edge. While dragging it writes the
- * width straight onto the shell's CSS variable, so the spreadsheet isn't
+ * width straight onto the shell's CSS variable, so the board isn't
  * re-rendered on every pointer move; the final width is committed on release.
  */
 export function LedgerResizer({

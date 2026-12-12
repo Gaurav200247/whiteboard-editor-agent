@@ -26,7 +26,7 @@ const FOCUS_PAD = 4;
 const DOCK_WIDTH_SHARE = 0.8;
 const DOCK_MIN_WIDTH = 300;
 const DOCK_GAP = 10;
-const MAX_OUTLINES = 40;
+const MAX_OUTLINES = 8;
 const NO_ELEMENTS: readonly ExcalidrawElement[] = [];
 
 function readView(): { view: ViewState; elements: readonly ExcalidrawElement[] } | null {
@@ -96,18 +96,29 @@ export function AgentOverlay({ wrapRef }: { wrapRef: React.RefObject<HTMLDivElem
 
   const focusIds = focus?.ids ?? [];
   const union = screen(elementsRect(elements, focusIds, FOCUS_PAD));
+  // Arrows are outlined only when nothing else is: their boxes span empty space and say little.
+  const shapeIds = new Set(elements.filter((e) => focusIds.includes(e.id) && e.type !== "arrow").map((e) => e.id));
+  const outlineIds = shapeIds.size ? focusIds.filter((id) => shapeIds.has(id)) : focusIds;
+  // Many elements read better as one box around them all than as a pile of small ones.
   const outlines =
     focus && view
-      ? focusIds.slice(0, MAX_OUTLINES).flatMap((id) => {
-          const r = screen(elementsRect(elements, [id], FOCUS_PAD));
-          return r ? [{ id, r, approved: focus.approved?.includes(id) ?? false }] : [];
-        })
+      ? outlineIds.length > MAX_OUTLINES
+        ? union
+          ? [{ id: "all", r: union, approved: false }]
+          : []
+        : outlineIds.flatMap((id) => {
+            const r = screen(elementsRect(elements, [id], FOCUS_PAD));
+            return r ? [{ id, r, approved: focus.approved?.includes(id) ?? false }] : [];
+          })
       : [];
 
   const markers = useMemo(() => {
     if (!changedIds.length || !view) return [];
     const index = buildSceneIndex(elements);
-    const ids = changedIds.flatMap((a) => index.byAlias.get(a)?.rawId ?? []);
+    const ids = changedIds.flatMap((a) => {
+      const item = index.byAlias.get(a);
+      return item && item.type !== "arrow" ? item.rawId : [];
+    });
     return [...new Set(ids)].flatMap((id) => {
       const r = screen(elementsRect(elements, [id], 0));
       return r ? [{ id, r }] : [];
@@ -216,7 +227,7 @@ export function AgentOverlay({ wrapRef }: { wrapRef: React.RefObject<HTMLDivElem
 
   return (
     <>
-      <div className="cells-clip">
+      <div className="overlay-clip">
         {activeFlashes.map((f) => {
           const r = screen(f.scene);
           if (!r) return null;

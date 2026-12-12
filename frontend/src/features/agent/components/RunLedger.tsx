@@ -584,7 +584,7 @@ function ContextPills({ elements, onRemove }: { elements: RunSelection[]; onRemo
   return (
     <ul className="ctx-pills" aria-label="Attached elements">
       <li className="ctx-pill" title={names.join(", ")}>
-        <span className="ctx-sheet">{text}</span>
+        <span className="ctx-text">{text}</span>
         {onRemove && (
           <button type="button" aria-label="Remove attached elements" onClick={onRemove}>
             <XIcon className="i" />

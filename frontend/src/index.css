@@ -220,7 +220,7 @@
     'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
     Roboto, Helvetica, Arial, sans-serif;
 
-  /* Mono stack for data, cell refs, tool names, durations */
+  /* Mono stack for data, element ids, tool names, durations */
   --app-font-mono:
     'Geist Mono Variable', ui-monospace, 'Cascadia Code', 'JetBrains Mono',
     Consolas, 'Courier New', monospace;

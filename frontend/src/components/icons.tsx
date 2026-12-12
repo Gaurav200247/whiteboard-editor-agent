@@ -24,10 +24,8 @@ import {
   CornerDownLeft,
   Download,
   Eye,
-  FileSpreadsheet,
   FunctionSquare,
   Hash,
-  Layers,
   Minus,
   Moon,
   Palette,
@@ -43,7 +41,6 @@ import {
   ScanSearch,
   Search,
   Send,
-  Sheet,
   Sparkles,
   Square,
   Sun,
@@ -72,7 +69,7 @@ function at(C: LucideIcon): LucideIcon {
   return Wrapped as LucideIcon;
 }
 
-/* Brand mark — spreadsheet cell grid with the top-left "active cell" lit.
+/* Brand mark: a 2x2 grid of boxes with the first one lit.
    Deliberately a geometric mark, not a Lucide glyph: reads as the product
    at 16px and works as the badge face at any accent preset. */
 export const LogoIcon = (props: IconProps) => (
@@ -102,7 +99,6 @@ export const BoltIcon = at(Zap);
 export const WarnIcon = at(TriangleAlert);
 export const ImportIcon = at(Download);
 export const ExportIcon = at(Upload);
-export const ExcelIcon = at(Sheet);
 export const SaveIcon = at(Save);
 export const SendIcon = at(Send);
 export const TrashIcon = at(Trash2);
@@ -119,8 +115,6 @@ export const StatsIcon = at(ChartColumn);
 export const SearchIcon = at(Search);
 export const ScanIcon = at(ScanSearch);
 export const StructureIcon = at(Rows3);
-export const WorkbookIcon = at(Layers);
-export const SheetIcon = at(FileSpreadsheet);
 export const FormulaIcon = at(FunctionSquare);
 export const UndoIcon = at(Undo2);
 export const RedoIcon = at(Redo2);

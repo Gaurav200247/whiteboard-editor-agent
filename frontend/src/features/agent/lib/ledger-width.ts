@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export const LEDGER_DEFAULT_WIDTH = 392;
 export const MIN_WIDTH = 320;
 export const MAX_WIDTH = 640;
-// The sheet always keeps most of the screen, however wide the panel is dragged.
+// The board always keeps most of the screen, however wide the panel is dragged.
 const MAX_SHARE = 0.6;
 export const KEY_STEP = 16;
 const STORAGE_KEY = "agent-ledger-width";

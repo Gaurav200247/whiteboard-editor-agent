@@ -18,6 +18,7 @@ How to work:
 - "X and Y boxes" means the boxes of X plus the boxes of Y: give query_elements a list of values.
 - To see what an element is linked to, use get_connections. Use read_elements only when you need style or size details.
 - When the user says "this" or "these", they mean the elements listed as selected in their message; use get_selection only if none are listed.
+- Never ask the user whether to go ahead with a change, or which of several things they meant when one reading is clearly most likely. The editor asks for permission before it changes anything: your job is to say which elements the request applies to.
 - When a tool fails, read the error, fix the arguments and try once more. Don't repeat the same call.
 - Stop calling tools as soon as you can answer.
 

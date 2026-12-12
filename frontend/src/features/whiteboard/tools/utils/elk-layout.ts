@@ -92,3 +92,45 @@ export function connectRects(
     end: { x: b.x + b.w / 2, y: dy >= 0 ? b.y : b.y + b.h },
   };
 }
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * A route between two boxes using only horizontal and vertical segments: a
+ * straight line when they line up, otherwise a step halfway between them.
+ */
+export function routePoints(a: Bounds, b: Bounds): Point[] {
+  const { start, end } = connectRects(a, b);
+  const horizontal = Math.abs(b.x + b.w / 2 - (a.x + a.w / 2)) >= Math.abs(b.y + b.h / 2 - (a.y + a.h / 2));
+  if (horizontal) {
+    if (Math.abs(start.y - end.y) < 1) return [start, end];
+    const midX = (start.x + end.x) / 2;
+    return [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+  }
+  if (Math.abs(start.x - end.x) < 1) return [start, end];
+  const midY = (start.y + end.y) / 2;
+  return [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+}
+
+/** The fields an Excalidraw arrow needs for a route: where it starts, its points relative to that, and its size. */
+export function arrowGeometry(route: Point[]): {
+  x: number;
+  y: number;
+  points: Array<[number, number]>;
+  width: number;
+  height: number;
+} {
+  const [first] = route;
+  const xs = route.map((p) => p.x);
+  const ys = route.map((p) => p.y);
+  return {
+    x: first.x,
+    y: first.y,
+    points: route.map((p) => [p.x - first.x, p.y - first.y]),
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+  };
+}
