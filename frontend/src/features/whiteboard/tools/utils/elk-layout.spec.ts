@@ -4,14 +4,110 @@ import {
   connectRects,
   layoutGraph,
   nodeSize,
+  orthogonalize,
   routePoints,
   runLayout,
+  shouldWrap,
 } from "./elk-layout";
 
 const node = (id: string, label = id, shape = "rectangle") => ({
   id,
   label,
   shape,
+});
+
+describe("orthogonalize", () => {
+  const axisAligned = (route: Array<{ x: number; y: number }>) =>
+    route
+      .slice(1)
+      .every(
+        (p, i) =>
+          Math.abs(p.x - route[i].x) < 1 || Math.abs(p.y - route[i].y) < 1,
+      );
+
+  it("turns a slanted line into a step, keeping both ends where they were", () => {
+    const route = orthogonalize([
+      { x: 677, y: 663 },
+      { x: 720, y: 798 },
+    ]);
+    expect(route[0]).toEqual({ x: 677, y: 663 });
+    expect(route.at(-1)).toEqual({ x: 720, y: 798 });
+    expect(axisAligned(route)).toBe(true);
+    expect(route.length).toBeGreaterThan(2);
+  });
+
+  it("leaves a vertical step going down, and a sideways one going across", () => {
+    const down = orthogonalize([
+      { x: 0, y: 0 },
+      { x: 40, y: 200 },
+    ]);
+    expect(down[1].x).toBe(0);
+    const across = orthogonalize([
+      { x: 0, y: 0 },
+      { x: 200, y: 40 },
+    ]);
+    expect(across[1].y).toBe(0);
+  });
+
+  it("fixes a slanted segment in the middle of a longer route", () => {
+    const route = orthogonalize([
+      { x: 0, y: 0 },
+      { x: 0, y: 50 },
+      { x: 30, y: 120 },
+      { x: 30, y: 200 },
+    ]);
+    expect(axisAligned(route)).toBe(true);
+    expect(route.at(-1)).toEqual({ x: 30, y: 200 });
+  });
+
+  it("returns an already square route unchanged, and drops repeated points", () => {
+    const square = [
+      { x: 0, y: 0 },
+      { x: 0, y: 50 },
+      { x: 80, y: 50 },
+      { x: 80, y: 120 },
+    ];
+    expect(orthogonalize(square)).toEqual(square);
+    expect(
+      orthogonalize([
+        { x: 0, y: 0 },
+        { x: 0, y: 0 },
+        { x: 0, y: 60 },
+      ]),
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 60 },
+    ]);
+  });
+});
+
+describe("shouldWrap", () => {
+  const ids = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `n${i}`,
+      label: `n${i}`,
+      shape: "rectangle",
+    }));
+  const chain = (n: number) =>
+    Array.from({ length: n - 1 }, (_, i) => ({
+      from: `n${i}`,
+      to: `n${i + 1}`,
+    }));
+
+  it("wraps a long chain into rows", () => {
+    expect(shouldWrap(ids(10), chain(10))).toBe(true);
+  });
+
+  it("never wraps a short diagram", () => {
+    expect(shouldWrap(ids(6), chain(6))).toBe(false);
+  });
+
+  it("does not wrap a diagram with a decision or a merge, since wrapped branches loop around the outside", () => {
+    const branching = [...chain(8), { from: "n2", to: "n6" }];
+    expect(shouldWrap(ids(8), branching)).toBe(false);
+    const merging = [...chain(8), { from: "n0", to: "n5" }];
+    expect(shouldWrap(ids(8), merging)).toBe(false);
+  });
 });
 
 describe("layoutGraph", () => {

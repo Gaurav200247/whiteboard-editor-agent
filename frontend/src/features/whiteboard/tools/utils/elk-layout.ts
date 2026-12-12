@@ -109,14 +109,11 @@ export async function runLayout(
   for (const edge of result.edges ?? []) {
     const section = edge.sections?.[0];
     if (!section) continue;
-    routes[Number(edge.id.slice(1))] = [
-      section.startPoint,
-      ...(section.bendPoints ?? []),
-      section.endPoint,
-    ].map((p) => ({
-      x: p.x,
-      y: p.y,
-    }));
+    routes[Number(edge.id.slice(1))] = orthogonalize(
+      [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(
+        (p) => ({ x: p.x, y: p.y }),
+      ),
+    );
   }
   return {
     positions,
@@ -152,6 +149,32 @@ export function connectRects(
 export interface Point {
   x: number;
   y: number;
+}
+
+/**
+ * Makes a route use only horizontal and vertical segments. A slanted segment becomes a step halfway
+ * across, leaving along the way it mostly travels, and repeated points are dropped. Ends never move.
+ */
+export function orthogonalize(route: Point[]): Point[] {
+  if (route.length === 0) return route;
+  const out: Point[] = [route[0]];
+  for (const next of route.slice(1)) {
+    const prev = out[out.length - 1];
+    const dx = Math.abs(next.x - prev.x);
+    const dy = Math.abs(next.y - prev.y);
+    if (dx < 1 && dy < 1) continue;
+    if (dx >= 1 && dy >= 1) {
+      if (dy >= dx) {
+        const midY = (prev.y + next.y) / 2;
+        out.push({ x: prev.x, y: midY }, { x: next.x, y: midY });
+      } else {
+        const midX = (prev.x + next.x) / 2;
+        out.push({ x: midX, y: prev.y }, { x: midX, y: next.y });
+      }
+    }
+    out.push(next);
+  }
+  return out;
 }
 
 /**
@@ -193,10 +216,23 @@ export function arrowGeometry(route: Point[]): {
   };
 }
 
-// Wrapping suits a pipeline (a few edges cross each wrap). Wrapping a dense graph triples edge lengths, as every
-// link that crosses a wrap loops around the outside, so dense graphs stay unwrapped.
-const SPARSE_EDGES_PER_NODE = 1.3;
+// Wrapping suits a plain chain (one edge crosses each wrap). Any branch or merge makes links cross a wrap and
+// loop around the outside of the whole diagram, so only a chain wraps.
 const SCREEN_RATIO = 1.6;
+
+/** Long enough to be worth wrapping, and a single chain: every node has at most one link in and one out. */
+export function shouldWrap(nodes: LayoutNode[], edges: LayoutEdge[]): boolean {
+  if (nodes.length <= WRAP_FROM_NODES) return false;
+  const ids = new Set(nodes.map((n) => n.id));
+  const inside = edges.filter((e) => ids.has(e.from) && ids.has(e.to));
+  const outs = new Map<string, number>();
+  const ins = new Map<string, number>();
+  for (const e of inside) {
+    outs.set(e.from, (outs.get(e.from) ?? 0) + 1);
+    ins.set(e.to, (ins.get(e.to) ?? 0) + 1);
+  }
+  return [...outs.values(), ...ins.values()].every((n) => n <= 1);
+}
 
 const distanceFromScreenShape = (size: { w: number; h: number }) =>
   Math.abs(Math.log(size.w / Math.max(size.h, 1) / SCREEN_RATIO));
@@ -211,10 +247,9 @@ export async function layoutGraph(
   edges: LayoutEdge[],
   direction: "right" | "down",
 ): Promise<Layout> {
+  if (shouldWrap(nodes, edges)) return runLayout(nodes, edges, direction, true);
   if (nodes.length <= WRAP_FROM_NODES)
     return runLayout(nodes, edges, direction, false);
-  if (edges.length <= nodes.length * SPARSE_EDGES_PER_NODE)
-    return runLayout(nodes, edges, direction, true);
 
   const other = direction === "right" ? "down" : "right";
   const [asked, alternative] = await Promise.all([
