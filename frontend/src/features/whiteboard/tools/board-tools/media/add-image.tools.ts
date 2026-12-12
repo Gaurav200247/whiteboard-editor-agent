@@ -8,7 +8,11 @@ import {
   chooseOrigin,
 } from "../diagram/diagram-skeleton";
 import { currentRunId } from "../run-context";
-import { buildPictureSkeleton, type PictureSize } from "./picture-skeleton";
+import {
+  buildPictureSkeleton,
+  placementNote,
+  type PictureSize,
+} from "./picture-skeleton";
 
 interface Args {
   query: string;
@@ -55,16 +59,16 @@ export const addImageTool: ToolHandler = async (raw) => {
     caption: args.caption,
   });
   // Under the element it belongs to when there is one, otherwise in free space.
-  const origin = args.near
-    ? (() => {
-        const t = resolveNear(buildSceneIndex(live), args.near).raw;
-        return findSpotBelow(live, probe.bounds, {
-          x: t.x,
-          y: t.y,
-          w: t.width,
-          h: t.height,
-        });
-      })()
+  const target = args.near
+    ? resolveNear(buildSceneIndex(live), args.near)
+    : undefined;
+  const origin = target
+    ? findSpotBelow(live, probe.bounds, {
+        x: target.raw.x,
+        y: target.raw.y,
+        w: target.raw.width,
+        h: target.raw.height,
+      })
     : chooseOrigin(live, probe.bounds);
   const { skeleton } = buildPictureSkeleton({
     fileId,
@@ -103,6 +107,7 @@ export const addImageTool: ToolHandler = async (raw) => {
   const alias = picture ? after.rawToAlias.get(picture.id) : undefined;
   return {
     created: alias ? [{ id: alias, label: args.query }] : [],
+    placed: placementNote(target?.label),
     createdIds: [
       ...new Set(created.flatMap((e) => after.rawToAlias.get(e.id) ?? [])),
     ],

@@ -19,6 +19,11 @@ export interface PictureInput {
   runId?: string;
 }
 
+/** Where a picture was put, in words the agent can repeat in its answer. */
+export function placementNote(nearLabel?: string): string {
+  return nearLabel ? `below ${nearLabel}` : "in free space on the board";
+}
+
 /** A picture, with an optional caption under it grouped so the two move and delete together. */
 export function buildPictureSkeleton(p: PictureInput): {
   skeleton: ExcalidrawElementSkeleton[];

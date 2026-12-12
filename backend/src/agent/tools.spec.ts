@@ -22,6 +22,7 @@ describe('tool sets', () => {
         'add_image',
         'connect',
         'create_diagram',
+        'create_frames',
         'create_sequence_diagram',
         'create_wireframe',
         'delete_elements',

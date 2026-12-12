@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PICTURE_SIZES, buildPictureSkeleton } from "./picture-skeleton";
+import {
+  PICTURE_SIZES,
+  buildPictureSkeleton,
+  placementNote,
+} from "./picture-skeleton";
 
 type Loose = Record<string, unknown>;
 const base = {
@@ -56,7 +60,10 @@ describe("buildPictureSkeleton", () => {
   });
 
   it("centres the caption under the picture: a centred text is anchored by its middle, not its left edge", () => {
-    const [image, text] = buildPictureSkeleton({ ...base, caption: "Delighted" }).skeleton as Loose[];
+    const [image, text] = buildPictureSkeleton({
+      ...base,
+      caption: "Delighted",
+    }).skeleton as Loose[];
     expect(text.textAlign).toBe("center");
     expect(text.x).toBe((image.x as number) + (image.width as number) / 2);
   });
@@ -70,5 +77,12 @@ describe("buildPictureSkeleton", () => {
   it("offers three sizes, small to large", () => {
     expect(PICTURE_SIZES.small).toBeLessThan(PICTURE_SIZES.medium);
     expect(PICTURE_SIZES.medium).toBeLessThan(PICTURE_SIZES.large);
+  });
+});
+
+describe("placementNote", () => {
+  it("says where a picture went, so the answer can report it truthfully", () => {
+    expect(placementNote("Went well")).toBe("below Went well");
+    expect(placementNote()).toBe("in free space on the board");
   });
 });

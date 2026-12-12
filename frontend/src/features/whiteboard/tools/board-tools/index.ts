@@ -1,6 +1,7 @@
 import type { ToolHandler } from "../types";
 import { connectTool } from "./diagram/connect.tools";
 import { addImageTool } from "./media/add-image.tools";
+import { createFramesTool } from "./frames/create-frames.tools";
 import { createDiagramTool } from "./diagram/create-diagram.tools";
 import { createSequenceDiagramTool } from "./diagram/create-sequence.tools";
 import { createWireframeTool } from "./wireframe/create-wireframe.tools";
@@ -26,6 +27,7 @@ export const BOARD_TOOLS: Record<string, ToolHandler> = {
   create_diagram: createDiagramTool,
   create_sequence_diagram: createSequenceDiagramTool,
   create_wireframe: createWireframeTool,
+  create_frames: createFramesTool,
   add_image: addImageTool,
   connect: connectTool,
   update_elements: updateElementsTool,

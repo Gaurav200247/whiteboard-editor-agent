@@ -109,8 +109,8 @@ interface ToolCallPayload {
   args: Record<string, unknown>;
 }
 
-const DIAGRAM_TOOLS = new Set(["create_diagram", "create_sequence_diagram", "create_wireframe"]);
-const WRITE_TOOLS = new Set(["add_image", "create_wireframe", "create_diagram", "create_sequence_diagram", "connect", "update_elements", "move_into_frame", "disconnect", "delete_elements"]);
+const DIAGRAM_TOOLS = new Set(["create_diagram", "create_sequence_diagram", "create_wireframe", "create_frames"]);
+const WRITE_TOOLS = new Set(["add_image", "create_wireframe", "create_frames", "create_diagram", "create_sequence_diagram", "connect", "update_elements", "move_into_frame", "disconnect", "delete_elements"]);
 
 // Matches the backend's limits on the history it accepts with a question.
 const MAX_SENT_TURNS = 10;

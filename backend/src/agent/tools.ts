@@ -412,6 +412,38 @@ export const DISCONNECT = tool(
   ['from', 'to'],
 );
 
+const FRAMES_MAX = 8;
+const FRAME_NOTES_MAX = 6;
+
+export const CREATE_FRAMES = tool(
+  'create_frames',
+  `Draw a set of empty titled frames, side by side or stacked: the columns of a retro or kanban board, swimlanes, or one frame per screen. Optional starter sticky notes can go inside each. Use this, never one diagram per column. Up to ${FRAMES_MAX} frames.`,
+  {
+    frames: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          title: { type: 'string' },
+          notes: {
+            type: 'array',
+            items: { type: 'string' },
+            description: `Up to ${FRAME_NOTES_MAX} short sticky notes to start with.`,
+          },
+        },
+        required: ['title'],
+      },
+    },
+    direction: {
+      type: 'string',
+      enum: ['row', 'column'],
+      description: 'row (default) puts frames side by side.',
+    },
+    near: { ...REF, description: 'Place the frames beside this element.' },
+  },
+  ['frames'],
+);
+
 export const DEVICES = ['phone', 'tablet', 'browser'] as const;
 const WF_MAX = 30;
 const WF_ROW_MAX = 4;
@@ -527,7 +559,11 @@ export const ADD_IMAGE = tool(
       type: 'string',
       description: 'Optional short label under the picture.',
     },
-    near: { ...REF, description: 'Place the picture beside this element.' },
+    near: {
+      ...REF,
+      description:
+        'Place the picture directly below this element (a frame counts).',
+    },
     size: {
       type: 'string',
       enum: [...IMAGE_SIZES],
@@ -545,6 +581,7 @@ export const DELETE_ELEMENTS = tool(
 );
 
 export const WRITE_TOOLS = new Set([
+  'create_frames',
   'create_wireframe',
   'add_image',
   'create_diagram',
@@ -611,6 +648,8 @@ export function planWrite(tool: string, rawArgs: unknown): PlanResult {
       return planImage(args);
     case 'create_wireframe':
       return planWireframe(args);
+    case 'create_frames':
+      return planFrames(args);
     case 'connect':
     case 'disconnect': {
       const from = str(args.from);
@@ -868,6 +907,46 @@ function planWireframe(args: Record<string, unknown>): PlanResult {
       },
       targetIds: [],
       description: `Draw a ${device} wireframe (${plural(components.length, 'component')})`,
+    },
+  };
+}
+
+function planFrames(args: Record<string, unknown>): PlanResult {
+  const direction = args.direction ?? 'row';
+  if (!oneOf(['row', 'column'], direction))
+    return refuse(
+      `Unknown direction "${asText(direction)}". Use row or column.`,
+    );
+  const list = Array.isArray(args.frames) ? args.frames : [];
+  if (list.length < 1) return refuse('Give at least 1 frame.');
+  if (list.length > FRAMES_MAX)
+    return refuse(`Draw at most ${FRAMES_MAX} frames at once.`);
+
+  const frames: Array<Record<string, unknown>> = [];
+  for (const raw of list) {
+    const f = (raw && typeof raw === 'object' ? raw : {}) as Record<
+      string,
+      unknown
+    >;
+    const title = str(f.title);
+    if (!title) return refuse('Every frame needs a title.');
+    const notes = (Array.isArray(f.notes) ? f.notes : [])
+      .map(str)
+      .filter((s): s is string => s !== null)
+      .slice(0, FRAME_NOTES_MAX);
+    frames.push({ title, ...(notes.length ? { notes } : {}) });
+  }
+  return {
+    ok: true,
+    plan: {
+      browserTool: 'create_frames',
+      browserArgs: {
+        frames,
+        direction,
+        ...(str(args.near) ? { near: str(args.near) } : {}),
+      },
+      targetIds: [],
+      description: `Draw ${plural(frames.length, 'frame')}`,
     },
   };
 }
