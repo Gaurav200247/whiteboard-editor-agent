@@ -55,6 +55,12 @@ describe("buildPictureSkeleton", () => {
     expect(bounds.h).toBeGreaterThan(PICTURE_SIZES.medium / 2);
   });
 
+  it("centres the caption under the picture: a centred text is anchored by its middle, not its left edge", () => {
+    const [image, text] = buildPictureSkeleton({ ...base, caption: "Delighted" }).skeleton as Loose[];
+    expect(text.textAlign).toBe("center");
+    expect(text.x).toBe((image.x as number) + (image.width as number) / 2);
+  });
+
   it("has no group and no caption when there is no caption", () => {
     const { skeleton } = buildPictureSkeleton(base);
     expect(skeleton).toHaveLength(1);

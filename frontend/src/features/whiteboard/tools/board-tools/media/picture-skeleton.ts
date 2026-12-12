@@ -57,7 +57,8 @@ export function buildPictureSkeleton(p: PictureInput): {
   skeleton.push({
     type: "text",
     text: p.caption,
-    x: p.origin.x,
+    // A centred text is anchored by its middle, so this is the picture's centre, not its left edge.
+    x: p.origin.x + w / 2,
     y: p.origin.y + h + CAPTION_GAP,
     width: w,
     textAlign: "center",
