@@ -63,8 +63,7 @@
 .agent-shell .board-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--surface); }
 /* The overlay layer sits above the Excalidraw canvas and never takes clicks. */
 .agent-shell .overlay-clip { position: absolute; z-index: 10; overflow: hidden; pointer-events: none; }
-.agent-shell .cmarks, .agent-shell .sel-extras { position: absolute; inset: 0; pointer-events: none; }
-.agent-shell .cmark { position: absolute; width: 0; height: 0; border: 4px solid transparent; border-top-color: var(--agent); border-right-color: var(--agent); animation: agent-pop .35s var(--ease) both; }
+.agent-shell .sel-extras { position: absolute; inset: 0; pointer-events: none; }
 .agent-shell .hdr-lit { position: absolute; z-index: 10; pointer-events: none; opacity: 0; background: color-mix(in oklab, var(--agent) 16%, transparent); transition: left .6s var(--ease), top .6s var(--ease), width .6s var(--ease), height .6s var(--ease), opacity .3s; }
 .agent-shell .hdr-lit.on { opacity: 1; }
 .agent-shell .sel { position: absolute; z-index: 1; pointer-events: none; border-radius: 2px; opacity: 0; border: 1.5px solid var(--agent); background: color-mix(in oklab, var(--agent) 6%, transparent); overflow: hidden; transition: left .6s var(--ease), top .6s var(--ease), width .6s var(--ease), height .6s var(--ease), opacity .3s, border-color .3s, background-color .3s; }
@@ -251,7 +250,6 @@
 .agent-shell .sec-h .aside { margin-left: auto; font-weight: 500; font-size: 11.5px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 
 
-@keyframes agent-pop { from { transform: scale(.7); opacity: 0; } }
 
 
 .agent-shell .glyph { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line-strong); transition: all .3s; }

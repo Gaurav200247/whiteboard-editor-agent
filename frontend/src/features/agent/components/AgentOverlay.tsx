@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { maybeBoardApi, onBoardChange } from "../../whiteboard/lib/board-api";
-import { buildSceneIndex } from "../../whiteboard/tools/utils";
 import { overlayClosed } from "../store/agent.slice";
 import { elementsRect, isInView, sceneToScreen, type PixelRect, type ViewState } from "../lib/board-position";
 import { runBubbleAction } from "../lib/engine";
@@ -42,8 +41,8 @@ function readView(): { view: ViewState; elements: readonly ExcalidrawElement[] }
 
 /**
  * Everything the agent draws on top of the Excalidraw canvas: outlines around
- * what it is working on, flashes when it reads or changes something, markers
- * on changed elements, and the answer bubble. Positions are worked out from
+ * what it is working on, flashes when it reads or changes something, and the
+ * answer bubble. Positions are worked out from
  * the board's scroll and zoom on every render, and the board's own change
  * events drive a re-render, so the overlay tracks panning and zooming.
  */
@@ -56,7 +55,6 @@ export function AgentOverlay({ wrapRef }: { wrapRef: React.RefObject<HTMLDivElem
   const awaitingConfirmation = useAppSelector((s) => s.agent.confirmation !== null);
   const status = useAppSelector((s) => s.agent.status);
   const flashesState = useAppSelector((s) => s.agent.flashes);
-  const changedIds = useAppSelector((s) => s.agent.changedIds);
   const startedAt = useAppSelector((s) => s.agent.startedAt);
   const finishedElapsed = useAppSelector((s) => s.agent.finishedElapsed);
   const revealSeq = useAppSelector((s) => s.agent.revealSeq);
@@ -112,19 +110,6 @@ export function AgentOverlay({ wrapRef }: { wrapRef: React.RefObject<HTMLDivElem
           })
       : [];
 
-  const markers = useMemo(() => {
-    if (!changedIds.length || !view) return [];
-    const index = buildSceneIndex(elements);
-    const ids = changedIds.flatMap((a) => {
-      const item = index.byAlias.get(a);
-      return item && item.type !== "arrow" ? item.rawId : [];
-    });
-    return [...new Set(ids)].flatMap((id) => {
-      const r = screen(elementsRect(elements, [id], 0));
-      return r ? [{ id, r }] : [];
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [changedIds, elements, view?.scrollX, view?.scrollY, view?.zoom]);
 
   // Scroll to the target when it changes or a reveal is asked for (a confirmation, reopening the overlay), unless it is already clear.
   const focusKey = focus ? `${focus.kind}:${focus.ids.join(",")}` : null;
@@ -239,11 +224,6 @@ export function AgentOverlay({ wrapRef }: { wrapRef: React.RefObject<HTMLDivElem
             />
           );
         })}
-        <div className="cmarks">
-          {markers.map((m) => (
-            <i key={m.id} className="cmark" style={{ left: m.r.left + m.r.width - 8, top: m.r.top }} />
-          ))}
-        </div>
         {focus &&
           outlines.map((o) => (
             <div
