@@ -1,0 +1,69 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+
+type Partial_ = Record<string, unknown> & { id: string; type: string };
+
+/** A minimal element for tests: only the fields the tools read, cast to the real type. */
+export function el(p: Partial_): ExcalidrawElement {
+  return {
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 60,
+    isDeleted: false,
+    version: 1,
+    versionNonce: 1,
+    seed: 1,
+    strokeColor: "#1e1e1e",
+    backgroundColor: "transparent",
+    frameId: null,
+    boundElements: null,
+    customData: undefined,
+    ...p,
+  } as unknown as ExcalidrawElement;
+}
+
+/** A shape with a label: the container plus its bound text element, as Excalidraw stores them. */
+export function labelled(
+  id: string,
+  label: string,
+  extra: Record<string, unknown> = {},
+): ExcalidrawElement[] {
+  const textId = `${id}-text`;
+  return [
+    el({
+      id,
+      type: "rectangle",
+      boundElements: [{ id: textId, type: "text" }],
+      ...extra,
+    }),
+    el({ id: textId, type: "text", containerId: id, text: label, originalText: label }),
+  ];
+}
+
+/**
+ * A small checkout architecture:
+ * frame "Checkout service" holding API (api1) and Auth Service (auth), an arrow api1 → auth labelled "calls",
+ * a second box also labelled API (api2) outside the frame, and a deleted box.
+ */
+export function checkoutScene(): ExcalidrawElement[] {
+  return [
+    el({ id: "f1", type: "frame", name: "Checkout service", x: -20, y: -20, width: 500, height: 200 }),
+    ...labelled("api1", "API", { frameId: "f1", x: 0, y: 0 }),
+    ...labelled("auth", "Auth Service", { frameId: "f1", x: 300, y: 0, backgroundColor: "#2f9e44" }),
+    el({
+      id: "arrow1",
+      type: "arrow",
+      x: 100,
+      y: 30,
+      width: 200,
+      height: 0,
+      frameId: "f1",
+      boundElements: [{ id: "arrow1-text", type: "text" }],
+      startBinding: { elementId: "api1", focus: 0, gap: 4 },
+      endBinding: { elementId: "auth", focus: 0, gap: 4 },
+    }),
+    el({ id: "arrow1-text", type: "text", containerId: "arrow1", text: "calls", originalText: "calls" }),
+    ...labelled("api2", "API", { x: 0, y: 400 }),
+    el({ id: "gone", type: "rectangle", isDeleted: true, x: 800, y: 0 }),
+  ];
+}
