@@ -6,6 +6,7 @@ import { useLedgerWidth } from "../lib/ledger-width";
 import { watchSelection } from "../lib/selection";
 import { contextSet } from "../store/agent.slice";
 import "../agent.css";
+import { AgentOverlay } from "./AgentOverlay";
 import { Composer } from "./Composer";
 import { ConfirmationCard } from "./ConfirmationCard";
 import { LedgerResizer } from "./LedgerResizer";
@@ -14,6 +15,7 @@ import { RunLedger } from "./RunLedger";
 /** The board with the agent around it: the floating input and overlay on the board, the run panel beside it. */
 export function AgentShell() {
   const shellRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [ledgerWidth, setLedgerWidth] = useLedgerWidth(shellRef);
   const dispatch = useAppDispatch();
   const status = useAppSelector((s) => s.agent.status);
@@ -34,8 +36,9 @@ export function AgentShell() {
       style={{ "--ledger-w": `${ledgerWidth}px` } as React.CSSProperties}
     >
       <div className="body">
-        <div className="board-wrap">
+        <div className="board-wrap" ref={wrapRef}>
           <WhiteboardEditor />
+          <AgentOverlay wrapRef={wrapRef} />
           <ConfirmationCard />
           <Composer />
         </div>

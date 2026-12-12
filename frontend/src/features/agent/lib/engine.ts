@@ -6,7 +6,7 @@ import { store } from "../../../store";
 import { maybeBoardApi } from "../../whiteboard/lib/board-api";
 import { runBoardTool } from "../../whiteboard/tools/board-tools";
 import { setCurrentRunId } from "../../whiteboard/tools/board-tools/run-context";
-import { buildSceneIndex } from "../../whiteboard/tools/utils";
+import { buildSceneIndex, resolveElement } from "../../whiteboard/tools/utils";
 import { getSocket } from "./socket";
 import { persistAgentState } from "./persist";
 import { toolActivity, toolDetail, toolLabel } from "./tool-labels";
@@ -120,6 +120,43 @@ function rawIds(aliases: readonly string[] | undefined): string[] {
 
 let lastChangedIds: string[] = [];
 const viewsByTaskId = new Map<string, ToolView>();
+// Elements a finished read points at (aliases), so the board can outline them when the task completes.
+const resultTargets = new Map<string, string[]>();
+
+const ALIAS = /^el_[0-9a-f]{8}$/;
+const MAX_OUTLINED = 30;
+
+/** Element aliases a tool result mentions as `id`, `to` or `from`: what it found or looked at. */
+function aliasesIn(value: unknown, into = new Set<string>()): Set<string> {
+  if (into.size >= MAX_OUTLINED) return into;
+  if (Array.isArray(value)) {
+    for (const v of value) aliasesIn(v, into);
+  } else if (value && typeof value === "object") {
+    for (const [key, v] of Object.entries(value)) {
+      if ((key === "id" || key === "to" || key === "from") && typeof v === "string" && ALIAS.test(v)) into.add(v);
+      else aliasesIn(v, into);
+    }
+  }
+  return into;
+}
+
+/** Raw ids for the elements a call's arguments name, by alias or by label, as the board stands now. */
+function argTargets(args: Record<string, unknown>): string[] {
+  const api = maybeBoardApi();
+  if (!api) return [];
+  const refs = [args.element, args.connectedTo, args.near, ...(Array.isArray(args.ids) ? args.ids : []), args.from, args.to].filter(
+    (r): r is string => typeof r === "string" && !!r,
+  );
+  if (!refs.length) return [];
+  const index = buildSceneIndex(api.getSceneElements());
+  return refs.flatMap((ref) => {
+    try {
+      return resolveElement(index, ref).rawId;
+    } catch {
+      return [];
+    }
+  });
+}
 
 function focus(kind: "read" | "write" | "error" | "done", ids: string[], label: string, approved?: string[]) {
   dispatch(focusSet({ kind, ids, label, approved }));
@@ -168,7 +205,7 @@ function onTaskStarted(p: TaskStartedPayload) {
   };
   dispatch(taskStarted(task));
 
-  const ids = rawIds(p.targetIds);
+  const ids = [...new Set([...rawIds(p.targetIds), ...argTargets(p.args)])];
   if (ids.length) {
     const label = `${toolActivity(p.tool)} · ${ids.length} element${ids.length === 1 ? "" : "s"}`;
     if (p.kind === "write") focus("write", ids, label);
@@ -192,9 +229,17 @@ function onTaskCompleted(p: TaskCompletedPayload) {
   dispatch(bubbleNowSet({ text: p.success ? label : `${label} · failed`, done: p.success }));
 
   if (!p.success) {
+    resultTargets.delete(p.taskId);
     const failed = rawIds(task?.targetIds);
     if (failed.length) focus("error", failed, p.error ?? "failed");
     return;
+  }
+  // A read has finished: outline what it found, so the board shows what the answer is about.
+  const found = rawIds(resultTargets.get(p.taskId));
+  resultTargets.delete(p.taskId);
+  if (task?.kind === "read" && found.length) {
+    focus("read", found, `${toolLabel(task.tool)} · ${found.length} element${found.length === 1 ? "" : "s"}`);
+    dispatch(flashRequested({ ids: found, kind: "scan" }));
   }
   const changed = rawIds(p.changedElementIds);
   if (changed.length) {
@@ -293,6 +338,10 @@ async function handleToolCall(call: ToolCallPayload) {
     // Only calls the user sees as a task get a view; the backend's own silent reads have none.
     if (!failed && store.getState().agent.tasks[call.id]) {
       viewsByTaskId.set(call.id, toolView(call.name, result, call.args));
+      // The whole-board overview would outline everything, which says nothing.
+      if (!WRITE_TOOLS.has(call.name) && call.name !== "describe_board") {
+        resultTargets.set(call.id, [...aliasesIn(result)]);
+      }
     }
     socket.emit("tool-result", { id: call.id, result });
   } catch (err) {

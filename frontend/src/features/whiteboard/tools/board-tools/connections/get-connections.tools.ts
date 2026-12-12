@@ -4,8 +4,10 @@ import { makeReadHandler } from "../read-context";
 
 export interface ConnectionsResult {
   element: { id: string; label: string };
-  outgoing: Array<{ arrowId: string; to: string | null; toLabel: string | null; label: string }>;
-  incoming: Array<{ arrowId: string; from: string | null; fromLabel: string | null; label: string }>;
+  /** Arrows leaving the element. `arrow` reads "this element → the other one". */
+  outgoing: Array<{ arrowId: string; to: string | null; toLabel: string | null; label: string; arrow: string }>;
+  /** Arrows arriving at the element. `arrow` reads "the other one → this element". */
+  incoming: Array<{ arrowId: string; from: string | null; fromLabel: string | null; label: string; arrow: string }>;
 }
 
 /** The arrows going out of and into one element, with the element at the other end. */
@@ -17,15 +19,22 @@ export function getConnections(
   const target = resolveElement(index, String(args.element ?? ""));
   const labelOf = (alias: string | null) =>
     alias ? (index.byAlias.get(alias)?.label ?? null) : null;
+  const name = target.label || target.type;
 
   return {
     element: { id: target.alias, label: target.label },
     outgoing: index.arrows
       .filter((a) => a.from === target.alias)
-      .map((a) => ({ arrowId: a.alias, to: a.to, toLabel: labelOf(a.to), label: a.label })),
+      .map((a) => {
+        const toLabel = labelOf(a.to);
+        return { arrowId: a.alias, to: a.to, toLabel, label: a.label, arrow: `${name} → ${toLabel ?? "(nothing)"}` };
+      }),
     incoming: index.arrows
       .filter((a) => a.to === target.alias)
-      .map((a) => ({ arrowId: a.alias, from: a.from, fromLabel: labelOf(a.from), label: a.label })),
+      .map((a) => {
+        const fromLabel = labelOf(a.from);
+        return { arrowId: a.alias, from: a.from, fromLabel, label: a.label, arrow: `${fromLabel ?? "(nothing)"} → ${name}` };
+      }),
   };
 }
 

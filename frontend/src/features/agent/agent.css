@@ -519,3 +519,7 @@
 .agent-shell .ci-allow { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 500; }
 .agent-shell .ci-allow:hover { background: var(--surface-2); }
 .agent-shell .confirm-approved { margin: 0 0 8px; font-size: 12px; color: var(--ok); }
+
+/* ── Board overlay: covers the whole canvas and follows pan/zoom instantly ── */
+.agent-shell .board-wrap .cells-clip { inset: 0; }
+.agent-shell .board-wrap .sel { transition: opacity .25s var(--ease); }

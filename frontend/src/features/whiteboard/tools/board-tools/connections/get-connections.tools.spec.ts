@@ -12,6 +12,14 @@ describe("getConnections", () => {
     expect(out.incoming.map((c) => c.fromLabel)).toEqual(["API Gateway"]);
   });
 
+  it("spells out the direction of every arrow so it cannot be misread", () => {
+    const out = getConnections(ctx, { element: "Payments DB" });
+    expect(out.incoming.map((c) => c.arrow)).toEqual(["Payments Service → Payments DB"]);
+    expect(out.outgoing).toEqual([]);
+    const gw = getConnections(ctx, { element: "API Gateway" });
+    expect(gw.outgoing.map((c) => c.arrow)).toContain("API Gateway → Cache");
+  });
+
   it("includes arrow labels", () => {
     const out = getConnections(ctx, { element: "Cache" });
     expect(out.incoming[0]).toMatchObject({ fromLabel: "API Gateway", label: "reads" });
