@@ -77,6 +77,15 @@ describe("buildFramesSkeleton", () => {
     expect(texts).toEqual(["Shipped on time", "Great demo"]);
   });
 
+  it("gives a note dark, readable text instead of the orange of its border", () => {
+    const r = build();
+    const sk = r.skeleton as unknown as Loose[];
+    const note = sk.find((e) => e.type === "rectangle") as Loose;
+    const label = note.label as { strokeColor: string };
+    expect(label.strokeColor).not.toBe(note.strokeColor);
+    expect(label.strokeColor).toBe("#343a40");
+  });
+
   it("makes every frame tall enough for the fullest one, with room to add more", () => {
     const tall = build({
       frames: [

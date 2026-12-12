@@ -62,7 +62,12 @@ export function buildFramesSkeleton(p: {
         backgroundColor: "#ffec99",
         strokeColor: "#f08c00",
         roundness: ROUNDED,
-        label: { text, fontFamily: FONT_CLEAN, fontSize: 16 },
+        label: {
+          text,
+          fontFamily: FONT_CLEAN,
+          fontSize: 16,
+          strokeColor: "#343a40",
+        },
         customData: { ...tag, kind: "sticky" },
       } as ExcalidrawElementSkeleton);
     });
