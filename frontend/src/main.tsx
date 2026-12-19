@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { store } from './store';
 import { queryClient } from './api';
 import './index.css';
-import App from './App.tsx';
+import AppRoutes from './app-routes.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 createRoot(document.getElementById('root')!).render(
@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <Provider store={store}>
         <ErrorBoundary>
-          <App />
+          <AppRoutes />
         </ErrorBoundary>
       </Provider>
     </QueryClientProvider>
