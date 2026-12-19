@@ -112,7 +112,7 @@ const HomePage = () => {
           <PenLine className="size-4" />
           Whiteboard Agent
         </div>
-        <Link to="/">
+        <Link to="/app">
           <Button size="sm" variant="primary" className="border-2 border-[#1d1b16] shadow-[3px_3px_0_#1d1b16]">
             Open the board
             <ArrowRight className="size-4" />
@@ -158,7 +158,7 @@ const HomePage = () => {
             Flowcharts, sequence diagrams and wireframes from a sentence, on a whiteboard you can still edit by hand.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="mt-9 flex flex-wrap items-center gap-4">
-            <Link to="/">
+            <Link to="/app">
               <Button size="lg" variant="primary" className="border-2 border-[#1d1b16] shadow-[4px_4px_0_#1d1b16]">
                 Start drawing
                 <ArrowRight className="size-4" />
@@ -246,7 +246,7 @@ const HomePage = () => {
       <section className="px-6 pb-32 pt-12 text-center md:px-10">
         <Reveal>
           <h2 className="mx-auto mb-8 max-w-3xl text-4xl font-extrabold tracking-tight md:text-7xl">The blank board is the hard part.</h2>
-          <Link to="/">
+          <Link to="/app">
             <Button size="lg" variant="primary" className="border-2 border-[#1d1b16] shadow-[4px_4px_0_#1d1b16]">
               Open the board
               <ArrowRight className="size-4" />
